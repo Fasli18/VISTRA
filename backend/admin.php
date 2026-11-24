@@ -11,65 +11,188 @@ declare(strict_types=1);
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VISTRA | Platform Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css?v=atlas-2">
+<link rel="stylesheet" href="../css/vistra-studio.css?v=observatorium-1">
 <style>
-:root{--navy:#171d38;--navy2:#202849;--purple:#7058d8;--purple2:#8c79ed;--ink:#252d4b;--muted:#8490ae;--line:#e8ebf4;--bg:#f5f6fb;--white:#fff;--green:#159b70;--red:#d94a55;--shadow:0 12px 32px rgba(35,43,78,.06)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
-.login-wrap{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;padding:24px;gap:24px;background:linear-gradient(135deg,#f7f7fc,#ecebff)}.login-brand{border-radius:28px;padding:52px;color:#fff;background:radial-gradient(circle at 20% 80%,#284d9d,transparent 42%),linear-gradient(145deg,#202847,#51457d 62%,#272b3e);display:flex;flex-direction:column;justify-content:space-between;min-height:650px}.brand-logo{font:800 27px Manrope}.brand-mark{display:inline-grid;place-items:center;background:#a99afa;color:#1d2341;border-radius:13px;width:44px;height:44px;margin-right:10px}.brand-copy h1{font:800 clamp(38px,4.5vw,62px)/1.08 Manrope;margin:0 0 22px;max-width:600px}.brand-copy h1 span{color:#b6a9ff}.brand-copy p{color:#d2d8ee;max-width:450px;line-height:1.8}.login-card{width:min(500px,100%);margin:auto;background:#fff;padding:42px;border-radius:25px;box-shadow:var(--shadow)}.login-card h2{font:800 29px Manrope;margin:0 0 8px}.sub{color:var(--muted);line-height:1.65}.field{display:grid;gap:8px;margin:20px 0}.field label{font-size:13px;font-weight:700}.field input{border:1px solid var(--line);background:#f8f9fd;border-radius:12px;padding:14px 15px;outline:none}.field input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #7058d81a}.btn{border:0;border-radius:12px;padding:13px 17px;font-weight:800;background:var(--purple);color:#fff;box-shadow:0 8px 18px #7058d833}.btn:hover{background:#5d47c5}.btn.full{width:100%;margin-top:8px}.notice{padding:12px 14px;border-radius:12px;background:#fff1f1;color:#b53643;font-size:13px;margin-top:14px}
-.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:254px;background:linear-gradient(180deg,var(--navy),#1a223e);color:#fff;padding:25px 16px;display:flex;flex-direction:column;z-index:5}.logo{font:800 22px Manrope;padding:0 10px 27px;border-bottom:1px solid #ffffff17}.logo small{display:block;font:500 11px 'DM Sans';color:#aab4d0;margin-top:7px}.nav-label{font-size:10px;letter-spacing:1.8px;color:#8490b1;font-weight:800;padding:24px 12px 10px}.nav{display:grid;gap:6px}.nav button{border:0;color:#bfc7dd;background:transparent;text-align:left;padding:13px 14px;border-radius:11px;font-weight:700;display:flex;gap:12px;align-items:center}.nav button.active,.nav button:hover{background:linear-gradient(100deg,#7864e5,#5d4db7);color:#fff;box-shadow:0 8px 20px #090e251f}.nav .ico{width:20px;text-align:center;font-size:16px}.sidebar-bottom{margin-top:auto}.logout{width:100%;background:transparent;border:0;color:#ff8791;text-align:left;padding:14px;font-weight:700}.main{margin-left:254px;min-height:100vh}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:4}.top-left{display:flex;align-items:center;gap:14px}.top-search{width:min(340px,35vw);border:1px solid var(--line);border-radius:12px;background:#f7f8fc;padding:12px 15px}.top-right{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#7560db;color:#fff;font-weight:800}.hamb{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px}.content{padding:30px 36px 50px;max-width:1600px;margin:auto}.eyebrow{color:#8290b3;font-size:11px;font-weight:800;letter-spacing:1.5px}.page-title{font:800 29px Manrope;margin:8px 0 5px}.page-desc{color:var(--muted);margin:0 0 24px}.page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;gap:15px}.head-actions{display:flex;gap:10px;align-items:center}.soft-btn{border:1px solid var(--line);background:#fff;color:#536080;padding:11px 14px;border-radius:10px;font-weight:700}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:20px 0}.stat{background:#fff;border:1px solid var(--line);border-radius:17px;padding:19px 20px;box-shadow:var(--shadow);min-height:126px}.stat-top{display:flex;justify-content:space-between;align-items:center;color:#8792af;font-size:12px;font-weight:700}.stat-icon{width:34px;height:34px;border-radius:11px;background:#f0edff;color:var(--purple);display:grid;place-items:center;font-size:16px}.stat strong{display:block;font:800 30px Manrope;margin-top:11px}.stat small{display:block;color:#9aa4bc;font-size:11px;margin-top:3px}.grid-two{display:grid;grid-template-columns:1.35fr 1fr;gap:17px;margin-top:17px}.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:var(--shadow);min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.panel h3{font:800 16px Manrope;margin:0}.panel-sub{font-size:12px;color:var(--muted);margin-top:5px}.chart{height:220px;display:flex;align-items:flex-end;gap:12px;padding:15px 5px 0;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 53px,#f0f2f8 54px)}.bar-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px}.bar{width:min(34px,70%);min-height:3px;border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#9c8bf3,#6752d2)}.bar-label{font-size:10px;color:#98a1b7}.factor-list{display:grid;gap:15px}.factor-row{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12px}.factor-row b{color:#586381}.track{grid-column:1/-1;height:8px;background:#f0f1f7;border-radius:20px;overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#8e7aee,#6250cc);border-radius:20px}.table-panel{margin-top:18px}.table-tools{display:flex;gap:9px;flex-wrap:wrap}.table-tools input,.table-tools select{border:1px solid var(--line);background:#fafbfe;border-radius:10px;padding:10px 12px;color:#586381;min-width:160px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:720px}th{text-align:left;background:#f6f7fb;color:#7885a5;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:13px 14px}td{padding:15px 14px;border-bottom:1px solid #edf0f6;font-size:13px;color:#46516f}td strong{color:#293352}.pill{display:inline-block;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:800;background:#e7f8f1;color:#138b65}.pill.warn{background:#fff5df;color:#b47a15}.pill.muted{background:#eef0f5;color:#77819b}.empty{padding:30px;text-align:center;color:#8b96af}.loading{color:#8b96af;padding:20px}.error{color:#c3414b;background:#fff1f1;border-radius:10px;padding:12px;font-size:13px}.rank{font-weight:800;color:#725dd5}.section{display:none}.section.active{display:block}.toast{position:fixed;right:24px;bottom:24px;padding:13px 17px;background:#222b49;color:#fff;border-radius:12px;box-shadow:var(--shadow);z-index:10;font-size:13px}.mobile-overlay{display:none}
-@media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-two{grid-template-columns:1fr}.content{padding:25px}}
-@media(max-width:760px){.login-wrap{grid-template-columns:1fr;padding:12px}.login-brand{display:none}.login-card{padding:28px}.sidebar{transform:translateX(-100%);transition:.25s}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.hamb{display:block}.topbar{padding:0 15px}.top-search{width:min(48vw,260px)}.content{padding:22px 15px}.stats{gap:10px}.stat{padding:15px;min-height:112px}.stat strong{font-size:25px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.top-right .admin-name{display:none}.mobile-overlay.show{display:block;position:fixed;inset:0;background:#10172d66;z-index:4}}
-@media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.stat-top{font-size:10px}.stat strong{font-size:22px}.top-search{width:42vw}}
+.hidden { display:none !important; }
+.login-wrap { display:grid; min-height:100dvh; align-items:center; gap:clamp(24px,5vw,80px); padding:clamp(20px,5vw,72px); }
+.login-brand { position:relative; isolation:isolate; display:grid; align-content:space-between; gap:clamp(32px,8vw,100px); padding:clamp(20px,4vw,60px); border-radius:4px 56px 12px 12px; background:var(--lilac); color:var(--ink); overflow:hidden; }
+.admin-login-mark { position:absolute; inset:20% 0 auto; width:100%; z-index:-1; color:#B6A9EE; }
+.brand-logo,.logo { display:flex; align-items:center; gap:10px; font-size:1.15rem; font-weight:800; letter-spacing:.06em; }
+.brand-mark { background:var(--indigo); color:var(--surface); }
+.brand-copy h2 { font-family:var(--display-face); font-size:clamp(2rem,1.4rem + 2vw,4.4rem); letter-spacing:-.055em; line-height:1.06; max-width:12ch; }
+.brand-copy p,.login-brand footer { color:var(--ink-secondary); }
+.login-card { width:min(100%,520px); margin-inline:auto; padding:clamp(16px,3.2vw,42px); background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.login-card .sub { margin-top:10px; color:var(--ink-secondary); }
+.field { display:grid; gap:5px; margin-block:18px; }
+.field label { font-size:var(--small); font-weight:700; }
+.btn,.soft-btn,.hamb,.logout { min-height:44px; padding:8px 14px; border-radius:8px; font-weight:700; }
+.btn { background:var(--indigo); color:var(--on-indigo); }
+.btn:hover { background:var(--indigo-hover); }
+.btn.full { width:100%; }
+.notice,.error { padding:12px; border-radius:8px; background:var(--danger-bg); color:var(--danger); }
+.notice { margin-top:12px; }
 
-/* PLATFORM ADMIN 3.0 NAVIGATION & MODULES */
-.sidebar{padding-bottom:14px}.nav-scroll{min-height:0;overflow-y:auto;overflow-x:hidden;flex:1;scrollbar-width:thin;scrollbar-color:#596384 transparent;padding-bottom:12px}.nav-scroll::-webkit-scrollbar{width:5px}.nav-scroll::-webkit-scrollbar-thumb{background:#596384;border-radius:8px}.nav-label{padding-top:19px;padding-bottom:8px}.nav button{font-size:12px;min-height:43px;padding:11px 12px}.nav .ico{font-size:15px}.sidebar-bottom{flex:none;border-top:1px solid #ffffff17;padding-top:7px}.section .panel{margin-bottom:17px}.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.metric-box{border:1px solid var(--line);border-radius:15px;padding:18px;background:#fff}.metric-box span{display:block;color:var(--muted);font-size:11px;font-weight:700}.metric-box b{display:block;font:800 25px Manrope;margin-top:7px}.metric-box small{display:block;color:#98a2b8;font-size:11px;margin-top:4px}.activity-list{display:grid;gap:10px}.activity-item{display:flex;gap:13px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:13px;background:#fcfcff}.activity-dot{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:#f0edff;color:var(--purple);font-weight:800}.activity-item b{font-size:13px}.activity-item small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.attention-item{display:flex;justify-content:space-between;gap:15px;align-items:center;padding:15px;border:1px solid #f2e4c9;background:#fffdf8;border-radius:13px;margin-bottom:10px}.attention-item b{font-size:13px}.attention-item small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.bar-mini{height:9px;background:#eff0f6;border-radius:20px;overflow:hidden}.bar-mini i{display:block;height:100%;background:linear-gradient(90deg,#9b8af0,#6551d0);border-radius:20px}.module-note{padding:13px 15px;border-radius:12px;background:#f7f6ff;color:#6557a6;font-size:12px;line-height:1.6;margin-bottom:16px}
-@media(max-width:1100px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.sidebar{overflow-y:auto}.nav-scroll{overflow:visible}.metric-grid{grid-template-columns:1fr 1fr}.attention-item{align-items:flex-start;flex-direction:column}}
-
+.app { min-height:100dvh; }
+.sidebar { position:fixed; z-index:8; inset:0 auto 0 0; display:flex; flex-direction:column; width:min(254px,calc(100vw - 24px)); padding:16px; background:#FAF9FD; color:var(--ink); border-inline-end:1px solid var(--line); }
+.sidebar :focus-visible { outline-color:var(--indigo); }
+.logo { margin-bottom:12px; padding-bottom:14px; border-bottom:1px solid var(--sidebar-edge); }
+.logo small { display:block; margin-top:4px; font-weight:500; color:var(--ink-secondary); letter-spacing:normal; }
+.nav-scroll { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; }
+.nav-label { padding:12px 8px 4px; color:var(--ink-secondary); font-size:var(--caption); font-weight:700; }
+.nav { display:grid; gap:4px; }
+.nav button { min-height:44px; padding:6px 8px; display:flex; align-items:center; gap:10px; border-radius:6px 12px 6px 12px; color:var(--ink-secondary); text-align:start; font-size:var(--small); }
+.nav button:hover,.logout:hover { background:var(--hover); color:var(--ink); }
+.nav button.active { background:var(--lilac); color:var(--on-lilac); font-weight:800; box-shadow:inset 3px 0 var(--indigo); }
+.nav .ico { width:22px; flex:none; text-align:center; }
+.sidebar-bottom { margin-top:8px; border-top:1px solid var(--sidebar-edge); }
+.logout { width:100%; color:var(--ink); text-align:start; }
+.main { min-width:0; margin-inline-start:254px; }
+.topbar { position:sticky; z-index:4; top:0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:8px var(--gutter); border-bottom:1px solid var(--line); background:var(--surface); }
+.top-left,.top-right { display:flex; align-items:center; gap:8px; min-width:0; }
+.top-left { flex:0 1 340px; }
+.top-right { font-size:var(--small); }
+.admin-name { overflow-wrap:anywhere; }
+.avatar { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:9px; background:var(--lilac); color:var(--on-lilac); font-weight:800; }
+.hamb,.admin-menu-close,.mobile-overlay { display:none; }
+.content { width:min(100%,1480px); margin:auto; padding:clamp(18px,3vw,42px) var(--gutter); }
+.page-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:24px; padding-bottom:16px; border-bottom:2px solid var(--indigo); }
+.page-desc,.panel-sub { color:var(--ink-secondary); }
+.soft-btn,.hamb { border:1px solid var(--control-line); background:var(--surface); color:var(--ink); }
+.soft-btn:hover,.hamb:hover { background:var(--hover); }
+.stats,.metric-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:1px; padding:1px; border-radius:12px; overflow:clip; background:var(--line); }
+.stats { display:flex; flex-wrap:wrap; }
+.stat { flex:1 1 135px; }
+.stat,.metric-box { min-width:0; padding:14px; background:var(--surface); }
+.stat:first-child { background:var(--lilac); color:var(--on-lilac); }
+.stat-top { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:var(--small); font-weight:700; }
+.stat-icon { color:var(--on-lilac); }
+.stat strong,.metric-box b { display:block; font-size:clamp(1.45rem,1rem + 1.4vw,2.55rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.stat small,.metric-box :is(span,small),.module-note { color:var(--ink-secondary); }
+.stat small { display:block; max-width:24ch; }
+.grid-two { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); align-items:start; gap:16px; margin-top:16px; }
+.panel { min-width:0; padding:var(--panel-padding); border:1px solid var(--line); border-radius:12px; background:var(--surface); margin-bottom:16px; }
+.grid-two > .panel:first-child { border-radius:4px 28px 12px 12px; }
+.grid-two > .panel:nth-child(2) { background:var(--lilac); }
+.panel-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+.panel-sub { font-size:var(--small); }
+.chart { display:grid; gap:8px; }
+.result-reading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 12px; align-items:baseline; padding:8px 0; border-block-start:1px solid var(--line); }
+.result-reading strong { overflow-wrap:anywhere; font-size:var(--small); }
+.result-reading b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.result-reading .track { height:6px; }
+.factor-list,.activity-list { display:grid; gap:12px; }
+.factor-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px; font-size:var(--small); }
+.track,.bar-mini { grid-column:1/-1; display:block; height:8px; border-radius:4px; overflow:hidden; background:var(--surface-muted); }
+:is(.track,.bar-mini) i { display:block; height:100%; background:var(--indigo); }
+.table-panel { margin-top:16px; }
+.table-wrap { overflow-x:auto; }
+.table-wrap table { min-width:540px; }
+.table-wrap th { background:var(--sidebar-surface); color:var(--sidebar-text); }
+tbody tr:hover { background:var(--surface-violet); }
+.pill { display:inline-block; border-radius:6px; padding:4px 8px; background:var(--success-bg); color:var(--success); font-size:var(--caption); font-weight:700; }
+.pill.warn { background:var(--warning-bg); color:var(--warning); }
+.pill.muted { background:var(--neutral-bg); color:var(--neutral); }
+.empty,.loading { padding:14px; color:var(--ink-secondary); }
+.rank { color:var(--on-lilac); font-weight:800; }
+.section { display:none; }
+.section.active { display:block; }
+#toast.toast { display:block; inset:auto 16px 16px auto; border-color:var(--sidebar-edge); background:var(--sidebar-surface); color:var(--sidebar-text); }
+.activity-item,.attention-item { display:flex; align-items:flex-start; gap:12px; padding:14px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.attention-item { flex-wrap:wrap; justify-content:space-between; }
+.activity-dot { display:grid; place-items:center; width:34px; height:34px; flex:none; background:var(--lilac); color:var(--on-lilac); border-radius:8px; }
+.activity-item small,.attention-item small { display:block; color:var(--ink-secondary); }
+.module-note { padding:12px; margin-bottom:12px; background:var(--surface-violet); border-radius:8px; }
+@media (min-width:800px) {
+  .login-wrap { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+  .login-card { grid-area:1/2; }
+  .login-brand { grid-area:1/1; min-height:min(620px,75dvh); align-self:stretch; }
+}
+@media (max-width:910px) {
+  .grid-two { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:760px) {
+  .main { margin:0; }
+  .top-left { flex:1 1 160px; }
+  .top-right > :not(.avatar) { display:none; }
+  .sidebar:not(.open) { visibility:hidden; translate:-100% 0; }
+  .sidebar { transition:translate 180ms ease-out,visibility 180ms ease-out; }
+  .hamb { display:block; }
+  .admin-menu-close { display:inline-grid; place-items:center; min-width:44px; min-height:44px; margin-left:auto; }
+  .mobile-overlay.show { display:block; position:fixed; z-index:6; inset:0; background:var(--scrim); }
+  .login-brand { gap:18px; }
+  .stat { flex-basis:calc(46% - 1px); }
+  .stat:first-child { flex-basis:100%; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .section.active .page-head { animation:admin-section-arrival 270ms var(--ease-settle) both; }
+  .result-reading .track i { transform-origin:left; animation:admin-draw 520ms calc(var(--row,0) * 40ms) var(--ease-settle) both; }
+  .mobile-overlay.show { animation:scrim-arrival 210ms ease-out; }
+}
+@keyframes admin-draw { from { transform:scaleX(0); } }
+@keyframes admin-section-arrival { from { clip-path:inset(0 0 0 10px); transform:translateX(-10px); } }
+@media (prefers-reduced-motion:reduce) {
+  .sidebar { transition:none; }
+}
 </style>
 </head>
 <body>
-<section id="loginView" class="login-wrap">
- <div class="login-brand"><div class="brand-logo"><span class="brand-mark">V</span>VISTRA</div><div class="brand-copy"><div class="eyebrow" style="color:#b8c2e2;margin-bottom:20px">PLATFORM MANAGEMENT</div><h1>Kelola UMKM.<br>Ukur dampak.<br><span>Dorong pertumbuhan.</span></h1><p>Pusat kendali untuk memantau data UMKM, akun, periode, dan hasil evaluasi dalam satu tempat.</p></div><div style="color:#c5cce0;font-size:12px">© <?= date('Y') ?> VISTRA · Platform Admin</div></div>
- <div class="login-card"><div class="eyebrow">AREA ADMINISTRATOR</div><h2>Masuk ke Platform</h2><p class="sub">Gunakan akun Platform Admin VISTRA untuk melanjutkan.</p><form id="loginForm"><div class="field"><label>Email administrator</label><input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></div><div class="field"><label>Kata sandi</label><input id="password" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi"></div><button class="btn full" id="loginBtn">Masuk ke Dashboard →</button><div id="loginError" class="notice hidden"></div></form><p class="sub" style="font-size:11px;margin-top:22px">Akses hanya diberikan kepada akun dengan role <b>platform_admin</b>.</p></div>
-</section>
+<main id="loginView" class="login-wrap">
+ <section class="login-card" aria-labelledby="admin-login-title">
+  <h1 id="admin-login-title">Masuk sebagai administrator</h1>
+  <p class="sub">Gunakan akun Platform Admin VISTRA untuk membuka ruang kerja.</p>
+  <form id="loginForm">
+   <div class="field"><label for="email">Email administrator</label><input id="email" type="email" autocomplete="username" required placeholder="nama@usaha.com"></div>
+   <div class="field"><label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" required></div>
+   <button type="submit" class="btn full" id="loginBtn">Masuk ke ruang admin</button>
+   <div id="loginError" class="notice hidden" role="alert"></div>
+  </form>
+ </section>
+ <aside class="login-brand" aria-labelledby="admin-context-title">
+  <svg class="admin-login-mark" viewBox="0 0 460 190" aria-hidden="true"><path d="M-24 67H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217" fill="none" stroke="currentColor" stroke-width="12"/></svg>
+  <div class="brand-logo"><span class="brand-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 32 32"><path d="M3 7h6l7 14L23 7h6L18 28h-4z" fill="currentColor"/><path d="M12 7h8l-4 8z" fill="currentColor" opacity=".48"/></svg></span>VISTRA</div>
+  <div class="brand-copy"><h2 id="admin-context-title">Ruang kendali platform</h2><p>Pantau data UMKM, periode, dan hasil evaluasi.</p></div>
+  <footer>© <?= date('Y') ?> VISTRA · Visi dan Strategi</footer>
+ </aside>
+</main>
 <div id="appView" class="app hidden">
  <div class="mobile-overlay" id="overlay" onclick="toggleMenu(false)"></div>
- <aside class="sidebar" id="sidebar"><div class="logo"><span class="brand-mark" style="width:36px;height:36px;vertical-align:middle">V</span> VISTRA<small>PLATFORM CONTROL CENTER</small></div><nav class="nav-scroll">
- <div class="nav-label">MENU UTAMA</div><nav class="nav">
- <button class="active" data-page="overview"><span class="ico">▦</span>Overview Dashboard</button>
+ <aside class="sidebar" id="sidebar" aria-label="Menu administrator"><div class="logo"><span class="brand-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 32 32"><path d="M3 7h6l7 14L23 7h6L18 28h-4z" fill="currentColor"/><path d="M12 7h8l-4 8z" fill="currentColor" opacity=".48"/></svg></span><span>VISTRA<small>Platform Admin</small></span><button type="button" class="admin-menu-close" id="adminMenuClose" aria-label="Tutup navigasi" onclick="toggleMenu(false)">×</button></div><div class="nav-scroll">
+ <div class="nav-label">Ringkasan</div><nav class="nav">
+ <button class="active" aria-current="page" data-page="overview"><span class="ico" aria-hidden="true">▦</span>Ringkasan platform</button>
  </nav>
- <div class="nav-label">MANAJEMEN DATA</div><nav class="nav">
+ <div class="nav-label">Data usaha</div><nav class="nav">
  <button data-page="umkm"><span class="ico">▤</span>Data UMKM</button>
  </nav>
- <div class="nav-label">MANAJEMEN EVALUASI</div><nav class="nav">
- <button data-page="evaluations"><span class="ico">◫</span>Hasil Evaluasi</button>
- <button data-page="periods"><span class="ico">◷</span>Periode Evaluasi</button>
- <button data-page="attention"><span class="ico">!</span>Perlu Perhatian</button>
+ <div class="nav-label">Evaluasi</div><nav class="nav">
+ <button data-page="evaluations"><span class="ico">◫</span>Hasil evaluasi</button>
+ <button data-page="periods"><span class="ico">◷</span>Periode evaluasi</button>
+ <button data-page="attention"><span class="ico">!</span>Perlu perhatian</button>
  </nav>
- <div class="nav-label">ANALITIK PLATFORM</div><nav class="nav">
- <button data-page="leaderboard"><span class="ico">♜</span>Leaderboard</button>
- <button data-page="analytics"><span class="ico">▥</span>Analitik &amp; Laporan</button>
- <button data-page="activity"><span class="ico">◷</span>Aktivitas Terbaru</button>
+ <div class="nav-label">Analitik</div><nav class="nav">
+ <button data-page="leaderboard"><span class="ico">♜</span>Peringkat UMKM</button>
+ <button data-page="analytics"><span class="ico">▥</span>Analitik &amp; laporan</button>
+ <button data-page="activity"><span class="ico">◷</span>Aktivitas terbaru</button>
  </nav>
- <div class="sidebar-bottom"><div class="nav-label">AKUN</div><button class="logout" id="logoutBtn">↪ &nbsp; Keluar</button></div></aside>
- <main class="main"><header class="topbar"><div class="top-left"><button class="hamb" onclick="toggleMenu()">☰</button><input id="globalSearch" class="top-search" placeholder="Cari UMKM..." aria-label="Cari UMKM"></div><div class="top-right"><span>Platform Administrator</span><span class="avatar" id="avatar">A</span><b class="admin-name" id="adminName">Administrator</b></div></header>
+ </div><div class="sidebar-bottom"><button class="logout" id="logoutBtn">Keluar</button></div></aside>
+ <main class="main"><header class="topbar"><div class="top-left"><button class="hamb" id="adminMenuTrigger" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="sidebar" onclick="toggleMenu()">☰</button><input id="globalSearch" class="top-search" type="search" placeholder="Cari UMKM…" aria-label="Cari UMKM"></div><div class="top-right"><span class="avatar" id="avatar" aria-hidden="true">A</span><b class="admin-name" id="adminName">Administrator</b></div></header>
  <div class="content">
- <section id="page-overview" class="section active"><div class="page-head"><div><div class="eyebrow">VISTRA / PLATFORM</div><h1 class="page-title">Overview Dashboard</h1><p class="page-desc">Pantau kondisi platform dan aktivitas evaluasi UMKM.</p></div><div class="head-actions"><button class="soft-btn" onclick="loadAll()">↻ &nbsp; Perbarui data</button></div></div>
+ <section id="page-overview" class="section active"><div class="page-head"><div><h1 class="page-title">Ringkasan platform</h1><p class="page-desc">Pantau kondisi platform dan aktivitas evaluasi UMKM.</p></div><div class="head-actions"><button class="soft-btn" onclick="loadAll()">Perbarui data</button></div></div>
  <div id="stats" class="stats"><div class="loading">Memuat statistik...</div></div>
- <div class="grid-two"><div class="panel"><div class="panel-head"><div><h3>Ringkasan Hasil Evaluasi</h3><div class="panel-sub">Hasil evaluasi yang tercatat di platform</div></div></div><div id="resultChart" class="chart"><div class="loading">Memuat data...</div></div></div><div class="panel"><div class="panel-head"><div><h3>Rata-rata Faktor Evaluasi</h3><div class="panel-sub">Skor rata-rata faktor pada skala 0–5</div></div></div><div id="factorList" class="factor-list"><div class="loading">Memuat data...</div></div></div></div>
- <div class="panel table-panel"><div class="panel-head"><div><h3>UMKM Terbaru</h3><div class="panel-sub">Data UMKM yang terdaftar pada platform</div></div><button class="soft-btn" onclick="showPage('umkm')">Lihat semua →</button></div><div class="table-wrap"><table><thead><tr><th>Nama UMKM</th><th>Owner</th><th>Lokasi</th><th>Sektor</th><th>Status</th></tr></thead><tbody id="recentUmkm"><tr><td colspan="5" class="loading">Memuat data...</td></tr></tbody></table></div></div>
+ <div class="grid-two"><div class="panel"><div class="panel-head"><div><h3>Skor evaluasi terbaru</h3><div class="panel-sub">Skor per UMKM pada skala 0–5</div></div></div><div id="resultChart" class="chart"><div class="loading">Memuat data...</div></div></div><div class="panel"><div class="panel-head"><div><h3>Rata-rata faktor evaluasi</h3><div class="panel-sub">Skor rata-rata faktor pada skala 0–5</div></div></div><div id="factorList" class="factor-list"><div class="loading">Memuat data...</div></div></div></div>
+ <div class="panel table-panel"><div class="panel-head"><div><h3>UMKM terbaru</h3><div class="panel-sub">Data UMKM yang terdaftar pada platform</div></div><button class="soft-btn" onclick="showPage('umkm')">Lihat direktori</button></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Nama UMKM</th><th>Pemilik</th><th>Lokasi</th><th>Sektor</th><th>Status</th></tr></thead><tbody id="recentUmkm"><tr><td colspan="5" class="loading">Memuat data...</td></tr></tbody></table></div></div>
  </section>
- <section id="page-umkm" class="section"><div class="page-head"><div><div class="eyebrow">MANAJEMEN DATA</div><h1 class="page-title">Data UMKM</h1><p class="page-desc">Daftar UMKM yang terdaftar pada VISTRA.</p></div><button class="soft-btn" onclick="loadUmkm()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Direktori UMKM</h3><div class="panel-sub" id="umkmCount">Memuat data...</div></div><div class="table-tools"><input id="umkmSearch" placeholder="Cari nama UMKM..." oninput="debouncedUmkm()"></div></div><div class="table-wrap"><table><thead><tr><th>Nama UMKM</th><th>Email Owner</th><th>Lokasi</th><th>Sektor</th><th>Omzet</th><th>Status</th></tr></thead><tbody id="umkmRows"><tr><td colspan="6" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
- <section id="page-evaluations" class="section"><div class="page-head"><div><div class="eyebrow">MONITORING</div><h1 class="page-title">Monitoring Evaluasi</h1><p class="page-desc">Hasil evaluasi gabungan yang telah dipublikasikan.</p></div><button class="soft-btn" onclick="loadEvaluations()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Hasil Evaluasi</h3><div class="panel-sub">Data diambil dari endpoint dashboard API</div></div></div><div class="table-wrap"><table><thead><tr><th>UMKM</th><th>Periode</th><th>Skor (0–5)</th><th>Kategori</th><th>Responden</th><th>Status</th></tr></thead><tbody id="evaluationRows"><tr><td colspan="6" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
- <section id="page-periods" class="section"><div class="page-head"><div><div class="eyebrow">PENGELOLAAN EVALUASI</div><h1 class="page-title">Periode Evaluasi</h1><p class="page-desc">Pantau periode evaluasi yang tercatat pada platform.</p></div><button class="soft-btn" onclick="loadPeriods()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Daftar Periode</h3><div class="panel-sub">Periode seluruh UMKM yang dapat diakses Platform Admin</div></div></div><div class="table-wrap"><table><thead><tr><th>UMKM</th><th>Nama Periode</th><th>Status</th><th>Mulai</th><th>Dibuat</th></tr></thead><tbody id="periodRows"><tr><td colspan="5" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
- <section id="page-leaderboard" class="section"><div class="page-head"><div><div class="eyebrow">KINERJA UMKM</div><h1 class="page-title">Leaderboard UMKM</h1><p class="page-desc">Peringkat berdasarkan hasil evaluasi periode terbaru.</p></div><button class="soft-btn" onclick="loadLeaderboard()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3 id="leaderTitle">Peringkat UMKM</h3><div class="panel-sub">UMKM tanpa hasil evaluasi tetap ditampilkan tanpa peringkat.</div></div></div><div class="table-wrap"><table><thead><tr><th>Peringkat</th><th>Nama UMKM</th><th>Lokasi</th><th>Sektor</th><th>Skor</th><th>Kategori</th><th>Faktor terendah</th></tr></thead><tbody id="leaderRows"><tr><td colspan="7" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
+ <section id="page-umkm" class="section"><div class="page-head"><div><h1 class="page-title">Data UMKM</h1><p class="page-desc">Daftar UMKM yang terdaftar pada VISTRA.</p></div><button class="soft-btn" onclick="loadUmkm()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Direktori UMKM</h3><div class="panel-sub" id="umkmCount">Memuat data...</div></div><div class="table-tools"><input id="umkmSearch" type="search" aria-label="Cari nama UMKM" placeholder="Cari nama UMKM…" oninput="debouncedUmkm()"></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Nama UMKM</th><th>Email pemilik</th><th>Lokasi</th><th>Sektor</th><th>Omzet</th><th>Status</th></tr></thead><tbody id="umkmRows"><tr><td colspan="6" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
+ <section id="page-evaluations" class="section"><div class="page-head"><div><h1 class="page-title">Hasil evaluasi</h1><p class="page-desc">Hasil evaluasi gabungan yang telah dipublikasikan.</p></div><button class="soft-btn" onclick="loadEvaluations()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Hasil evaluasi</h3><div class="panel-sub">Skor gabungan yang sudah dipublikasikan</div></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>UMKM</th><th>Periode</th><th>Skor (0–5)</th><th>Kategori</th><th>Responden</th><th>Status</th></tr></thead><tbody id="evaluationRows"><tr><td colspan="6" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
+ <section id="page-periods" class="section"><div class="page-head"><div><h1 class="page-title">Periode evaluasi</h1><p class="page-desc">Pantau periode evaluasi yang tercatat pada platform.</p></div><button class="soft-btn" onclick="loadPeriods()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Daftar Periode</h3><div class="panel-sub">Periode seluruh UMKM yang dapat diakses Platform Admin</div></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>UMKM</th><th>Nama Periode</th><th>Status</th><th>Mulai</th><th>Dibuat</th></tr></thead><tbody id="periodRows"><tr><td colspan="5" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
+ <section id="page-leaderboard" class="section"><div class="page-head"><div><h1 class="page-title">Peringkat UMKM</h1><p class="page-desc">Peringkat berdasarkan hasil evaluasi periode terbaru.</p></div><button class="soft-btn" onclick="loadLeaderboard()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3 id="leaderTitle">Peringkat UMKM</h3><div class="panel-sub">UMKM tanpa hasil evaluasi tetap ditampilkan tanpa peringkat.</div></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Peringkat</th><th>Nama UMKM</th><th>Lokasi</th><th>Sektor</th><th>Skor</th><th>Kategori</th><th>Faktor terendah</th></tr></thead><tbody id="leaderRows"><tr><td colspan="7" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
 
- <section id="page-attention" class="section"><div class="page-head"><div><div class="eyebrow">TINDAK LANJUT</div><h1 class="page-title">Perlu Perhatian</h1><p class="page-desc">Daftar UMKM dengan periode terbaru yang belum memiliki hasil evaluasi terpublikasi.</p></div><button class="soft-btn" onclick="loadAttention()">↻ Perbarui</button></div><div class="panel"><div class="panel-head"><div><h3>Monitoring tindak lanjut</h3><div class="panel-sub" id="attentionSummary">Memeriksa periode dan hasil evaluasi...</div></div></div><div id="attentionList"><div class="loading">Memuat data...</div></div></div></section>
- <section id="page-analytics" class="section"><div class="page-head"><div><div class="eyebrow">ANALITIK PLATFORM</div><h1 class="page-title">Analitik &amp; Laporan</h1><p class="page-desc">Ringkasan data UMKM, evaluasi, periode, dan faktor organisasi berdasarkan data yang tersedia.</p></div><button class="soft-btn" onclick="loadAnalytics()">↻ Perbarui</button></div><div id="analyticsMetrics" class="metric-grid"></div><div class="grid-two"><div class="panel"><div class="panel-head"><div><h3>Distribusi kategori evaluasi</h3><div class="panel-sub">Berdasarkan hasil yang tersedia dari API</div></div></div><div id="analyticsCategories" class="factor-list"></div></div><div class="panel"><div class="panel-head"><div><h3>Faktor organisasi</h3><div class="panel-sub">Rata-rata skor pada skala 0–5</div></div></div><div id="analyticsFactors" class="factor-list"></div></div></div><div class="panel"><div class="panel-head"><div><h3>Ringkasan laporan</h3><div class="panel-sub">Data aktual yang dapat ditinjau administrator</div></div><button class="soft-btn" onclick="exportAnalyticsCsv()">Unduh CSV</button></div><div id="analyticsReport" class="table-wrap"></div></div></section>
- <section id="page-activity" class="section"><div class="page-head"><div><div class="eyebrow">AKTIVITAS PLATFORM</div><h1 class="page-title">Aktivitas Terbaru</h1><p class="page-desc">Aktivitas yang dapat ditelusuri dari data pendaftaran UMKM, periode, dan hasil evaluasi.</p></div><button class="soft-btn" onclick="loadActivity()">↻ Perbarui</button></div><div class="module-note">Catatan: halaman ini merangkum aktivitas berdasarkan timestamp yang tersedia pada database. Ini bukan audit log perubahan akun atau tindakan administrator.</div><div class="panel"><div id="activityList" class="activity-list"><div class="loading">Memuat aktivitas...</div></div></div></section>
+ <section id="page-attention" class="section"><div class="page-head"><div><h1 class="page-title">Perlu perhatian</h1><p class="page-desc">Daftar UMKM dengan periode terbaru yang belum memiliki hasil evaluasi terpublikasi.</p></div><button class="soft-btn" onclick="loadAttention()">↻ Perbarui</button></div><div class="panel"><div class="panel-head"><div><h3>Periode yang perlu ditindaklanjuti</h3><div class="panel-sub" id="attentionSummary">Memeriksa periode dan hasil evaluasi...</div></div></div><div id="attentionList"><div class="loading">Memuat data...</div></div></div></section>
+ <section id="page-analytics" class="section"><div class="page-head"><div><h1 class="page-title">Analitik &amp; laporan</h1><p class="page-desc">Ringkasan data UMKM, evaluasi, periode, dan faktor organisasi berdasarkan data yang tersedia.</p></div><button class="soft-btn" onclick="loadAnalytics()">↻ Perbarui</button></div><div id="analyticsMetrics" class="metric-grid"></div><div class="grid-two"><div class="panel"><div class="panel-head"><div><h3>Distribusi kategori evaluasi</h3><div class="panel-sub">Berdasarkan hasil evaluasi yang tersedia</div></div></div><div id="analyticsCategories" class="factor-list"></div></div><div class="panel"><div class="panel-head"><div><h3>Faktor organisasi</h3><div class="panel-sub">Rata-rata skor pada skala 0–5</div></div></div><div id="analyticsFactors" class="factor-list"></div></div></div><div class="panel"><div class="panel-head"><div><h3>Ringkasan laporan</h3><div class="panel-sub">Data aktual yang dapat ditinjau administrator</div></div><button class="soft-btn" onclick="exportAnalyticsCsv()">Unduh CSV</button></div><div id="analyticsReport" class="table-wrap"></div></div></section>
+ <section id="page-activity" class="section"><div class="page-head"><div><h1 class="page-title">Aktivitas terbaru</h1><p class="page-desc">Aktivitas yang dapat ditelusuri dari data pendaftaran UMKM, periode, dan hasil evaluasi.</p></div><button class="soft-btn" onclick="loadActivity()">↻ Perbarui</button></div><div class="module-note">Catatan: halaman ini merangkum aktivitas berdasarkan timestamp yang tersedia pada database. Ini bukan audit log perubahan akun atau tindakan administrator.</div><div class="panel"><div id="activityList" class="activity-list"><div class="loading">Memuat aktivitas...</div></div></div></section>
  <div id="globalError" class="error hidden" style="margin-top:18px"></div>
- </div></main></div><div id="toast" class="toast hidden"></div>
+ </div></main></div><div id="toast" class="toast hidden" role="status"></div>
 <script>
 const API_URL = new URL('api.php', window.location.href).toString();
 let token = localStorage.getItem('koyo_admin_token') || '';
@@ -93,16 +216,73 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBt
  const d=await api('login','POST',{email:$('email').value.trim(),password:$('password').value,role:'platform_admin'},false);
  if(!d.token)throw new Error('Token login tidak ditemukan.');if(d.role!=='platform_admin')throw new Error('Akun ini bukan Platform Admin. Role akun: '+d.role);
  token=d.token;localStorage.setItem('koyo_admin_token',token);await boot();
- }catch(err){showLogin(err.message)}finally{$('loginBtn').disabled=false;$('loginBtn').textContent='Masuk ke Dashboard →'}});
-$('logoutBtn').addEventListener('click',()=>{token='';currentUser=null;localStorage.removeItem('koyo_admin_token');showLogin();$('password').value=''});
+ }catch(err){showLogin(err.message)}finally{$('loginBtn').disabled=false;$('loginBtn').textContent='Masuk ke ruang admin'}});
+$('logoutBtn').addEventListener('click',()=>{token='';currentUser=null;localStorage.removeItem('koyo_admin_token');toggleMenu(false);showLogin();$('password').value=''});
 async function boot(){try{currentUser=await api('me');if(currentUser.role!=='platform_admin')throw new Error('Akses khusus Platform Admin.');$('adminName').textContent=currentUser.email||'Administrator';$('avatar').textContent=(currentUser.email||'A').charAt(0).toUpperCase();showApp();await loadAll()}catch(e){token='';localStorage.removeItem('koyo_admin_token');showLogin(e.message)}}
-function toggleMenu(force){const open=force===undefined?!$('sidebar').classList.contains('open'):force;$('sidebar').classList.toggle('open',open);$('overlay').classList.toggle('show',open)}
+const adminNarrowScreen = matchMedia('(max-width:760px)');
+const adminContent = document.querySelector('#appView .main');
+function toggleMenu(force) {
+ const sidebar = $('sidebar');
+ const trigger = $('adminMenuTrigger');
+ const wasOpen = sidebar.classList.contains('open');
+ const open = adminNarrowScreen.matches && (force ?? !wasOpen);
+ sidebar.classList.toggle('open', open);
+ $('overlay').classList.toggle('show', open);
+ trigger.setAttribute('aria-expanded', String(open));
+ adminContent.inert = open;
+ if (open) {
+  sidebar.setAttribute('role', 'dialog');
+  sidebar.setAttribute('aria-modal', 'true');
+  $('adminMenuClose').focus();
+ } else {
+  sidebar.removeAttribute('role');
+  sidebar.removeAttribute('aria-modal');
+  if (wasOpen && adminNarrowScreen.matches) trigger.focus();
+ }
+}
+adminNarrowScreen.addEventListener('change', () => toggleMenu(false));
+document.addEventListener('keydown', event => {
+ if (!$('sidebar').classList.contains('open')) return;
+ if (event.key === 'Escape') toggleMenu(false);
+ if (event.key !== 'Tab') return;
+ const first = $('adminMenuClose');
+ const last = $('logoutBtn');
+ if (event.shiftKey && document.activeElement === first) {
+  event.preventDefault();
+  last.focus();
+ } else if (!event.shiftKey && document.activeElement === last) {
+  event.preventDefault();
+  first.focus();
+ }
+});
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>{showPage(b.dataset.page);toggleMenu(false)}));
-function showPage(page){document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const target=$('page-'+page);if(!target)return;target.classList.add('active');if(page==='umkm')loadUmkm();if(page==='evaluations')loadEvaluations();if(page==='periods')loadPeriods();if(page==='leaderboard')loadLeaderboard();if(page==='analytics')loadAnalytics();if(page==='activity')loadActivity();if(page==='attention')loadAttention();}
+function showPage(page){document.querySelectorAll('.nav button[data-page]').forEach(button => {
+  const active = button.dataset.page === page;
+  button.classList.toggle('active',active);
+  if (active) button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+});document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const target=$('page-'+page);if(!target)return;target.classList.add('active');if(page==='umkm')loadUmkm();if(page==='evaluations')loadEvaluations();if(page==='periods')loadPeriods();if(page==='leaderboard')loadLeaderboard();if(page==='analytics')loadAnalytics();if(page==='activity')loadActivity();if(page==='attention')loadAttention();}
 async function loadAll(){ $('globalError').classList.add('hidden');try{dashboardData=await api('dashboard');renderStats(dashboardData.stats||{});renderChart(dashboardData.results||[]);try{const directory=await api('umkm_list','GET',null,true,{limit:6,offset:0,search:''});renderRecent(directory.rows||[])}catch(e){renderRecent([])}await loadFactors();}catch(e){setError(e.message)}}
-function renderStats(s){const items=[['Total UMKM',s.total_umkm,'▤','Terdaftar pada platform'],['UMKM Aktif',s.active_umkm,'✓','Status aktif'],['Owner',s.total_owner,'♙','Akun pemilik usaha'],['Pegawai',s.total_employee,'♧','Akun pegawai'],['Akun Aktif',s.active_users,'●','Owner dan pegawai aktif'],['Evaluasi Tersimpan',s.total_evaluations,'◫','Hasil evaluasi tercatat'],['Periode Evaluasi',s.total_periods,'◷','Seluruh periode']];$('stats').innerHTML=items.map(([label,value,icon,sub])=>`<article class="stat"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon}</span></div><strong>${num(value)}</strong><small>${sub}</small></article>`).join('')}
+function renderStats(s){const items=[['Total UMKM',s.total_umkm,'▤','Terdaftar pada platform'],['UMKM aktif',s.active_umkm,'✓','Status aktif'],['Pemilik',s.total_owner,'♙','Akun pemilik usaha'],['Karyawan',s.total_employee,'♧','Akun karyawan'],['Akun aktif',s.active_users,'●','Pemilik dan karyawan'],['Hasil evaluasi',s.total_evaluations,'◫','Hasil evaluasi tercatat'],['Periode evaluasi',s.total_periods,'◷','Seluruh periode']];$('stats').innerHTML=items.map(([label,value,icon,sub])=>`<article class="stat"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon}</span></div><strong>${num(value)}</strong><small>${sub}</small></article>`).join('')}
 function renderRecent(rows){$('recentUmkm').innerHTML=rows.length?rows.slice(0,6).map(r=>`<tr><td><strong>${esc(r.name||'—')}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Belum ada data UMKM.</td></tr>'}
-function renderChart(rows){const labels=rows.slice(0,7).reverse();if(!labels.length){$('resultChart').innerHTML='<div class="empty">Belum ada hasil evaluasi.</div>';return}const max=Math.max(5,...labels.map(r=>Number(r.score_on_5||0)));$('resultChart').innerHTML=labels.map((r,i)=>`<div class="bar-col"><div class="bar" title="${esc(r.umkm_name)}: ${esc(r.score_on_5)}" style="height:${Math.max(4,Number(r.score_on_5||0)/max*175)}px"></div><span class="bar-label">${i+1}</span></div>`).join('')}
+function renderChart(rows) {
+  const results = rows.slice(0,7).reverse();
+  const chart = $('resultChart');
+  if (!results.length) {
+    chart.innerHTML = '<p class="empty">Belum ada hasil evaluasi.</p>';
+    return;
+  }
+  chart.innerHTML = results.map((result,index) => {
+    const score = result.score_on_5 == null ? NaN : Number(result.score_on_5);
+    const available = Number.isFinite(score);
+    const width = available ? Math.min(100,Math.max(0,score * 20)) : 0;
+    const label = available ? score.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' / 5' : 'Belum tersedia';
+    return `<div class="result-reading" style="--row:${index}">
+      <strong>${esc(result.umkm_name||'UMKM')}</strong><b>${label}</b>
+      <span class="track" aria-hidden="true"><i style="width:${width}%"></i></span>
+    </div>`;
+  }).join('');
+}
 const factorNames={INS:'Sumber Daya Kelembagaan',OV:'Nilai Organisasi',LDI:'Keterlibatan Kepemimpinan',WEQ:'Kualitas Lingkungan Kerja',OPS:'Inovasi — Operational Stability',ECT:'Konektivitas Ekonomi'};
 async function loadFactors(){try{const rows=await api('factor_averages');const map={};rows.forEach(r=>map[String(r.factor_key).toUpperCase()]=Number(r.avg_score||0));$('factorList').innerHTML=Object.keys(factorNames).map(k=>{const v=(map[k]||0)*5;return `<div class="factor-row"><b>${factorNames[k]}</b><span>${v.toFixed(2)} / 5</span><div class="track"><i style="width:${Math.max(0,Math.min(100,v/5*100))}%"></i></div></div>`}).join('')}catch(e){$('factorList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 async function loadUmkm(){const q=$('umkmSearch').value.trim();$('umkmRows').innerHTML='<tr><td colspan="6" class="loading">Memuat data...</td></tr>';try{const d=await api('umkm_list','GET',null,true,{limit:100,offset:0,search:q});$('umkmCount').textContent=`Menampilkan ${num(d.rows?.length||0)} dari ${num(d.total||0)} UMKM`;$('umkmRows').innerHTML=(d.rows||[]).length?d.rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td>${money(r.omzet)}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">UMKM tidak ditemukan.</td></tr>'}catch(e){$('umkmRows').innerHTML=`<tr><td colspan="6" class="error">${esc(e.message)}</td></tr>`}}
@@ -125,7 +305,7 @@ async function loadAnalytics(){
  try{
   const d=await getPlatformSnapshot();analyticsCache=d;const stats=d.dash.stats||{},results=(d.dash.results||[]).filter(r=>String(r.status||'published').toLowerCase()==='published');
   const average=results.length?results.reduce((a,r)=>a+Number(r.score_on_5||0),0)/results.length:0;
-  const metrics=[['Total UMKM',stats.total_umkm,'Seluruh usaha terdaftar'],['UMKM aktif',stats.active_umkm,'Status aktif'],['Hasil terpublikasi',results.length,'Hasil evaluasi tersedia'],['Rata-rata skor',results.length?average.toFixed(2)+' / 5':'—','Hanya hasil terpublikasi'],['Periode evaluasi',stats.total_periods,'Seluruh periode tercatat'],['Akun aktif',stats.active_users,'Owner dan pegawai']];
+  const metrics=[['Total UMKM',stats.total_umkm,'Seluruh usaha terdaftar'],['UMKM aktif',stats.active_umkm,'Status aktif'],['Hasil terpublikasi',results.length,'Hasil evaluasi tersedia'],['Rata-rata skor',results.length?average.toFixed(2)+' / 5':'—','Hanya hasil terpublikasi'],['Periode evaluasi',stats.total_periods,'Seluruh periode tercatat'],['Akun aktif',stats.active_users,'Pemilik dan karyawan']];
   $('analyticsMetrics').innerHTML=metrics.map(x=>`<article class="metric-box"><span>${esc(x[0])}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></article>`).join('');
   const cats={};results.forEach(r=>{const k=categoryLabel(r.health_category);cats[k]=(cats[k]||0)+1});const total=results.length;
   $('analyticsCategories').innerHTML=total?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="factor-row"><b>${esc(k)}</b><span>${v} · ${Math.round(v/total*100)}%</span><div class="track"><i style="width:${v/total*100}%"></i></div></div>`).join(''):'<div class="empty">Belum ada hasil evaluasi terpublikasi.</div>';
@@ -134,7 +314,7 @@ async function loadAnalytics(){
   $('analyticsReport').innerHTML=`<table><thead><tr><th>Indikator</th><th>Nilai</th><th>Keterangan</th></tr></thead><tbody>${metrics.map(x=>`<tr><td><strong>${esc(x[0])}</strong></td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>`;
  }catch(e){$('analyticsMetrics').innerHTML=`<div class="error">${esc(e.message)}</div>`;$('analyticsCategories').innerHTML='';$('analyticsFactors').innerHTML='';}
 }
-function exportAnalyticsCsv(){if(!analyticsCache){toast('Muat analitik terlebih dahulu.');return}const s=analyticsCache.dash.stats||{};const rows=[['Indikator','Nilai'],['Total UMKM',s.total_umkm||0],['UMKM Aktif',s.active_umkm||0],['Owner',s.total_owner||0],['Pegawai',s.total_employee||0],['Akun Aktif',s.active_users||0],['Evaluasi Tersimpan',s.total_evaluations||0],['Periode Evaluasi',s.total_periods||0]];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='laporan-platform-VISTRA.csv';a.click();URL.revokeObjectURL(url);}
+function exportAnalyticsCsv(){if(!analyticsCache){toast('Muat analitik terlebih dahulu.');return}const s=analyticsCache.dash.stats||{};const rows=[['Indikator','Nilai'],['Total UMKM',s.total_umkm||0],['UMKM aktif',s.active_umkm||0],['Pemilik',s.total_owner||0],['Karyawan',s.total_employee||0],['Akun aktif',s.active_users||0],['Hasil evaluasi',s.total_evaluations||0],['Periode evaluasi',s.total_periods||0]];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='laporan-platform-VISTRA.csv';a.click();URL.revokeObjectURL(url);}
 async function loadAttention(){ $('attentionList').innerHTML='<div class="loading">Memeriksa data...</div>';try{const d=await getPlatformSnapshot();const latestByUmkm={};(d.dash.results||[]).filter(r=>String(r.status||'published').toLowerCase()==='published').forEach(r=>{const id=String(r.umkm_id);if(!latestByUmkm[id])latestByUmkm[id]=r});const latestPeriod={};d.periods.forEach(p=>{const id=String(p.umkm_id);if(!latestPeriod[id]||Number(p.id)>Number(latestPeriod[id].id))latestPeriod[id]=p});const pending=d.umkms.filter(u=>{const p=latestPeriod[String(u.id)];if(!p)return false;const r=latestByUmkm[String(u.id)];return !r||Number(r.period_id)!==Number(p.id)});$('attentionSummary').textContent=`${pending.length} UMKM dari ${d.umkms.length} UMKM memiliki periode terbaru tanpa hasil terpublikasi.`;$('attentionList').innerHTML=pending.length?pending.map(u=>{const p=latestPeriod[String(u.id)];return `<div class="attention-item"><div><b>${esc(u.name||'UMKM')}</b><small>${esc(p?.period_name||'Periode terbaru')} · Status periode: ${esc(p?.status||'—')}</small></div><span class="pill warn">Perlu dipantau</span></div>`}).join(''):'<div class="empty">Tidak ada UMKM yang perlu ditindaklanjuti berdasarkan data periode dan hasil terpublikasi saat ini.</div>'}catch(e){$('attentionList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 async function loadActivity(){ $('activityList').innerHTML='<div class="loading">Memuat aktivitas...</div>';try{const d=await getPlatformSnapshot();const items=[];d.umkms.forEach(u=>{if(u.created_at)items.push({date:u.created_at,icon:'＋',title:'UMKM terdaftar',detail:u.name||'Nama UMKM tidak tersedia'})});d.periods.forEach(p=>{if(p.created_at||p.started_at)items.push({date:p.created_at||p.started_at,icon:'◷',title:'Periode evaluasi dibuat',detail:(p.umkm_name||'UMKM')+' · '+(p.period_name||'Periode')})});(d.dash.results||[]).forEach(r=>{const date=r.calculated_at||r.published_at||r.created_at;if(date)items.push({date,icon:'✓',title:'Hasil evaluasi tercatat',detail:(r.umkm_name||'UMKM')+' · '+(r.period_name||'Periode')+' · '+(Number(r.score_on_5||0).toFixed(2))+'/5'})});items.sort((a,b)=>new Date(String(b.date).replace(' ','T'))-new Date(String(a.date).replace(' ','T')));$('activityList').innerHTML=items.length?items.slice(0,60).map(x=>`<div class="activity-item"><div class="activity-dot">${esc(x.icon)}</div><div><b>${esc(x.title)}</b><small>${esc(x.detail)} · ${esc(x.date)}</small></div></div>`).join(''):'<div class="empty">Belum ada aktivitas bertanggal yang dapat ditampilkan.</div>'}catch(e){$('activityList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 

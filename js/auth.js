@@ -8,7 +8,7 @@ let selectedRole = 'owner';
 let currentAuthView = 'landing';
 let _regTemp = {};
 let authBusy = false;
-let _umkmOptions = null;   // cache daftar UMKM (hanya untuk register pegawai)
+let _umkmOptions = null;   // cache daftar UMKM (hanya untuk register karyawan)
 
 const VIEW_KEY = 'koyo.currentView';
 
@@ -32,6 +32,26 @@ function authValue(id) {
 
 function authEmailValid(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function showAuthFieldError(id, message, focus = true) {
+  const field = document.getElementById(id);
+  if (!field) return;
+  const errorId = id + '-error';
+  let error = document.getElementById(errorId);
+  if (!error) {
+    error = document.createElement('p');
+    error.id = errorId;
+    error.className = 'field-error';
+    error.setAttribute('role','alert');
+    const slot = field.closest('.field-wrap,.field-number-wrap,.checkbox-wrap') || field;
+    slot.insertAdjacentElement('afterend',error);
+  }
+  error.textContent = message;
+  field.setAttribute('aria-invalid','true');
+  const description = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  if (!description.includes(errorId)) field.setAttribute('aria-describedby',[...description,errorId].join(' '));
+  if (focus) field.focus();
 }
 
 function authNotify(message, type = 'error') {
@@ -66,6 +86,7 @@ function setLoading(buttonId, loading, text = '') {
   if (!button) return;
 
   button.disabled = loading;
+  button.setAttribute('aria-busy',String(loading));
   button.textContent = loading ? 'Memproses...' : text;
 }
 
@@ -201,7 +222,15 @@ function showView(view) {
     view = 'login';
   }
 
+  const focusWasInView = document.activeElement?.closest('#landing-page,#auth-page,#dashboard-app');
   currentAuthView = view;
+  const authMode = view === 'register2' ? 'register' : view;
+  document.querySelectorAll('.auth-modes [data-auth-mode]').forEach(button => {
+    if (button.dataset.authMode === authMode) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  const title = {landing:'Kesehatan UMKM',login:'Masuk',register:'Daftar',register2:'Profil usaha'}[view];
+  if (title) document.title = title + ' | VISTRA';
   rememberView(view);
 
   ['landing-page', 'auth-page', 'dashboard-app'].forEach(id => {
@@ -231,10 +260,18 @@ function showView(view) {
     document.getElementById('dashboard-app')?.classList.add('active');
 
     initDashboard();
-    navigate('home');
+    const reminder = new URLSearchParams(location.search).get('evaluasi');
+    const page = AppState.currentUser?.role === 'owner' && reminder === 'isi' ? 'formdata'
+      : AppState.currentUser?.role === 'owner' && reminder === 'tim' ? 'umkmsummary' : 'home';
+    navigate(page);
   }
 
   window.scrollTo(0, 0);
+  if (focusWasInView) {
+    const heading = document.querySelector('#landing-page.active h1,#auth-page.active h1,#dashboard-app.active .page.active h1');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({preventScroll:true});
+  }
 }
 
 function backToLanding() {
@@ -243,42 +280,6 @@ function backToLanding() {
 
 // ============================================================
 // TOMBOL KEMBALI
-// ============================================================
-
-function authBackHTML() {
-  const existingBack = document.querySelector(
-    '#auth-page .ka-auth-top .ka-back'
-  );
-
-  if (existingBack) return '';
-
-  return `
-    <button
-      type="button"
-      onclick="backToLanding()"
-      style="
-        display:inline-flex;
-        align-items:center;
-        gap:8px;
-        padding:9px 12px;
-        margin-bottom:22px;
-        border:1px solid #dfe6f1;
-        border-radius:10px;
-        background:#fff;
-        color:#52647f;
-        font-family:inherit;
-        font-size:12px;
-        font-weight:600;
-        cursor:pointer;
-      ">
-      <span aria-hidden="true">←</span>
-      Kembali ke Beranda
-    </button>
-  `;
-}
-
-// ============================================================
-// RENDER HALAMAN AUTENTIKASI
 // ============================================================
 
 function renderAuthView(view) {
@@ -336,14 +337,14 @@ function roleCardsHTML() {
       <button
         type="button"
         class="role-card ${owner ? 'selected' : ''}"
-        aria-pressed="${owner}"
+        data-auth-role="owner" aria-pressed="${owner}"
         onclick="selectRole('owner')">
 
         <span class="role-card-icon">
           <svg
             width="20" height="20" viewBox="0 0 24 24"
             fill="none"
-            stroke="${owner ? '#ffffff' : '#6b7280'}"
+            stroke="currentColor"
             stroke-width="1.8"
             aria-hidden="true">
             <rect x="3" y="7" width="18" height="14" rx="2"/>
@@ -351,25 +352,20 @@ function roleCardsHTML() {
           </svg>
         </span>
 
-        <span class="role-card-title" style="display:block">
-          Pemilik Usaha
-        </span>
-        <span class="role-card-desc" style="display:block">
-          Pengelola UMKM
-        </span>
+        <span class="role-card-title">Pemilik</span>
       </button>
 
       <button
         type="button"
         class="role-card ${employee ? 'selected' : ''}"
-        aria-pressed="${employee}"
+        data-auth-role="employee" aria-pressed="${employee}"
         onclick="selectRole('employee')">
 
         <span class="role-card-icon">
           <svg
             width="20" height="20" viewBox="0 0 24 24"
             fill="none"
-            stroke="${employee ? '#ffffff' : '#6b7280'}"
+            stroke="currentColor"
             stroke-width="1.8"
             aria-hidden="true">
             <circle cx="12" cy="8" r="4"/>
@@ -377,12 +373,7 @@ function roleCardsHTML() {
           </svg>
         </span>
 
-        <span class="role-card-title" style="display:block">
-          Pegawai
-        </span>
-        <span class="role-card-desc" style="display:block">
-          Anggota tim UMKM
-        </span>
+        <span class="role-card-title">Karyawan</span>
       </button>
     </div>
   `;
@@ -418,7 +409,9 @@ function selectRole(role) {
   );
 
   if (selector) {
+    const hadFocus = selector.contains(document.activeElement);
     selector.outerHTML = roleCardsHTML();
+    if (hadFocus) document.querySelector('.role-card.selected')?.focus({preventScroll:true});
   }
 }
 
@@ -429,12 +422,10 @@ function selectRole(role) {
 function renderLoginForm() {
   return `
     <div class="auth-form-wrap">
-      ${authBackHTML()}
 
-      <h1 class="auth-title">Selamat datang kembali.</h1>
+      <h1 class="auth-title">Masuk ke VISTRA</h1>
       <p class="auth-subtitle">
-        Masuk ke VISTRA untuk melihat hasil evaluasi
-        dan memahami kondisi usaha Anda.
+        Pilih peran untuk membuka ruang kerja dan melihat hasil evaluasi.
       </p>
 
       <form onsubmit="event.preventDefault(); handleLogin();">
@@ -442,7 +433,7 @@ function renderLoginForm() {
 
         <div class="form-group">
           <label class="field-label" for="loginEmail">
-            Email Akun
+            Email akun
           </label>
           <div class="field-wrap">
             <input
@@ -457,7 +448,7 @@ function renderLoginForm() {
 
         <div class="form-group">
           <label class="field-label" for="loginPassword">
-            Kata Sandi
+            Kata sandi
           </label>
           <div class="field-wrap">
             <input
@@ -472,21 +463,14 @@ function renderLoginForm() {
               type="button"
               class="field-eye"
               aria-label="Tampilkan kata sandi"
-              onclick="togglePwd('loginPassword', this)"
-              style="
-                background:none;
-                border:0;
-                padding:4px;
-                font-size:10px;
-                white-space:nowrap;
-              ">
+              onclick="togglePwd('loginPassword', this)">
               Lihat
             </button>
           </div>
         </div>
 
         <button type="submit" class="btn-auth" id="btnLogin">
-          Masuk ke Dashboard →
+          Masuk
         </button>
       </form>
 
@@ -494,7 +478,7 @@ function renderLoginForm() {
         Belum punya akun?
         <a href="#"
            onclick="event.preventDefault(); showView('register');">
-          Daftar sekarang
+          Daftar
         </a>
       </p>
     </div>
@@ -508,12 +492,12 @@ async function handleLogin() {
   const password = authValue('loginPassword');
 
   if (!authEmailValid(email)) {
-    authNotify('Masukkan alamat email yang valid.');
+    showAuthFieldError('loginEmail','Masukkan alamat email yang valid.');
     return;
   }
 
   if (!password) {
-    authNotify('Kata sandi wajib diisi.');
+    showAuthFieldError('loginPassword','Kata sandi wajib diisi.');
     return;
   }
 
@@ -535,7 +519,7 @@ async function handleLogin() {
     return;
   } finally {
     authBusy = false;
-    setLoading('btnLogin', false, 'Masuk ke Dashboard →');
+    setLoading('btnLogin', false, 'Masuk');
   }
 
   if (!result?.ok) {
@@ -558,7 +542,7 @@ async function handleLogin() {
 // PILIHAN UMKM (PEGAWAI) — dropdown kustom dengan pencarian
 // ============================================================
 
-// Owner mengetik nama usahanya. Pegawai wajib memilih dari UMKM
+// Owner mengetik nama usahanya. Karyawan wajib memilih dari UMKM
 // yang sudah punya Owner, sehingga salah ketik tidak mungkin terjadi.
 // Nilai pilihan disimpan di <input type="hidden" id="regName">,
 // jadi kode lain tetap membaca authValue('regName') seperti biasa.
@@ -579,103 +563,11 @@ function umkmInitial(name) {
   return (String(name || '').trim().charAt(0) || '?').toUpperCase();
 }
 
-function umkmDDStyles() {
-  if (document.getElementById('ka-dd-style')) return;
-
-  const style = document.createElement('style');
-  style.id = 'ka-dd-style';
-  style.textContent = `
-    #auth-page #regNameGroup { position: relative; z-index: 20; }
-
-    /* Pegawai mendaftar dalam satu langkah, jadi penanda "Langkah 1 dari 2" disembunyikan. */
-    #auth-page .auth-form-wrap[data-role="employee"] .ka-step,
-    #auth-page .auth-form-wrap[data-role="employee"] > p:not([class]) { display: none; }
-    #auth-page .ka-dd { position: relative; }
-
-    #auth-page .ka-dd-btn {
-      width: 100%; height: 49px; display: flex; align-items: center; gap: 11px;
-      padding: 0 13px; border: 1px solid #e7e8f1; border-radius: 11px;
-      background: #f7f7fc; color: #263d5c; font: inherit; font-size: 13px;
-      text-align: left; cursor: pointer;
-      transition: border-color .18s, background .18s, box-shadow .18s;
-    }
-    #auth-page .ka-dd-btn:hover:not([disabled]) { border-color: #cfc6f1; }
-    #auth-page .ka-dd-btn:focus-visible,
-    #auth-page .ka-dd.open .ka-dd-btn {
-      outline: none; border-color: #a08de2; background: #fff;
-      box-shadow: 0 0 0 4px #6354d912;
-    }
-    #auth-page .ka-dd-btn[disabled] { cursor: default; }
-
-    #auth-page .ka-dd-av {
-      flex: none; width: 28px; height: 28px; border-radius: 9px;
-      display: grid; place-items: center; background: #ece8fb; color: #6354d9;
-      font-size: 12px; font-weight: 800;
-    }
-    #auth-page .ka-dd-label {
-      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    #auth-page .ka-dd-ph { color: #97a3b6; }
-    #auth-page .ka-dd-btn[disabled] .ka-dd-ph { animation: ka-dd-pulse 1.2s ease-in-out infinite; }
-    #auth-page .ka-dd-chev { flex: none; color: #8e9db3; transition: transform .2s, color .2s; }
-    #auth-page .ka-dd.open .ka-dd-chev { transform: rotate(180deg); color: #6354d9; }
-
-    #auth-page .ka-dd-panel {
-      position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 50;
-      padding: 8px; background: #fff; border: 1px solid #e6e9f2; border-radius: 14px;
-      box-shadow: 0 18px 40px #2823422e;
-      opacity: 0; visibility: hidden; pointer-events: none;
-      transform: translateY(-6px) scale(.98); transform-origin: top center;
-      transition: opacity .16s, transform .16s, visibility .16s;
-    }
-    #auth-page .ka-dd.open .ka-dd-panel {
-      opacity: 1; visibility: visible; pointer-events: auto; transform: none;
-    }
-
-    #auth-page .ka-dd-search {
-      display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 11px;
-      border: 1px solid #e7e8f1; border-radius: 10px; background: #f7f7fc; color: #8e9db3;
-    }
-    #auth-page .ka-dd-search:focus-within { border-color: #a08de2; background: #fff; color: #6354d9; }
-    #auth-page .ka-dd-search input {
-      flex: 1; min-width: 0; border: 0 !important; outline: 0 !important;
-      box-shadow: none !important; background: transparent !important;
-      font: inherit; font-size: 13px; color: #263d5c;
-    }
-    #auth-page .ka-dd-search.hide { display: none; }
-
-    #auth-page .ka-dd-list {
-      max-height: 232px; overflow-y: auto; margin: 6px 0 0; padding: 0; list-style: none;
-    }
-    #auth-page .ka-dd-list:first-child { margin-top: 0; }
-    #auth-page .ka-dd-opt {
-      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
-      border-radius: 10px; font-size: 13px; color: #253049; cursor: pointer;
-    }
-    #auth-page .ka-dd-opt:hover,
-    #auth-page .ka-dd-opt.act { background: #f0ecfc; }
-    #auth-page .ka-dd-opt.sel { color: #4d40b8; font-weight: 700; }
-    #auth-page .ka-dd-opt.sel .ka-dd-av { background: #7462cb; color: #fff; }
-    #auth-page .ka-dd-name {
-      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    #auth-page .ka-dd-check { flex: none; color: #6354d9; }
-    #auth-page .ka-dd-empty { padding: 18px 10px; text-align: center; font-size: 12px; color: #8a93a8; }
-
-    @keyframes ka-dd-pulse { 50% { opacity: .45; } }
-    @media (prefers-reduced-motion: reduce) {
-      #auth-page .ka-dd-btn, #auth-page .ka-dd-panel, #auth-page .ka-dd-chev { transition: none; }
-      #auth-page .ka-dd-btn[disabled] .ka-dd-ph { animation: none; }
-    }
-  `;
-  document.head.appendChild(style);
-}
-
 function umkmNameFieldHTML() {
   if (selectedRole === 'employee') {
     return `
       <div class="form-group" id="regNameGroup">
-        <label class="field-label" for="regInvitationCode">Kode Undangan dari Owner</label>
+        <label class="field-label" for="regInvitationCode">Kode Undangan dari pemilik</label>
         <div class="field-wrap">
           <input
             type="text"
@@ -688,7 +580,7 @@ function umkmNameFieldHTML() {
             required>
         </div>
         <div class="field-hint">
-          Minta kode undangan kepada Owner UMKM Anda. Kode ini menghubungkan akun Anda ke UMKM yang benar.
+          Minta kode undangan kepada pemilik usaha untuk menghubungkan akun Anda ke UMKM.
         </div>
       </div>
     `;
@@ -863,7 +755,6 @@ function umkmDDBind() {
 }
 
 async function populateUmkmSelect() {
-  umkmDDStyles();
 
   const button = document.getElementById('regDDBtn');
   if (!button) return;
@@ -919,7 +810,7 @@ async function populateUmkmSelect() {
 // <select> asli tetap ada (disembunyikan) dan nilainya selalu
 // disinkronkan, jadi handleRegisterStep2(), backToRegisterStep1()
 // dan renderAuthView() tetap membaca/mengisi nilainya seperti biasa.
-// Memakai kelas .ka-dd-* yang sama dengan dropdown UMKM pegawai.
+// Memakai kelas .ka-dd-* yang sama dengan dropdown UMKM karyawan.
 
 let _selDDOutsideBound = false;
 
@@ -928,7 +819,6 @@ function selDDEnhance(selectId, options = {}) {
   if (!select || select.dataset.ddReady) return;
   select.dataset.ddReady = '1';
 
-  umkmDDStyles();
 
   const searchable = Boolean(options.searchable);
   const items = Array.from(select.options)
@@ -1107,28 +997,19 @@ function selDDEnhance(selectId, options = {}) {
 
 function regSubmitLabel() {
   return selectedRole === 'employee'
-    ? 'Buat Akun VISTRA →'
-    : 'Lanjut ke Profil Usaha →';
+    ? 'Buat akun'
+    : 'Lanjut ke profil usaha';
 }
 
 function renderRegisterForm() {
-  umkmDDStyles();
 
   return `
     <div class="auth-form-wrap" data-role="${selectedRole}">
-      ${authBackHTML()}
 
-      <p style="
-        margin:0 0 12px;
-        color:var(--ka-blue, #6354d9);
-        font-size:10px;
-        font-weight:800;
-        letter-spacing:1px;
-      ">
-        LANGKAH 1 DARI 2 · AKUN
+      <p>LANGKAH 1 DARI 2 · AKUN
       </p>
 
-      <h1 class="auth-title">Mulai bersama VISTRA.</h1>
+      <h1 class="auth-title">Daftar akun</h1>
       <p class="auth-subtitle">
         Buat akun sesuai peran Anda untuk memulai evaluasi usaha.
       </p>
@@ -1139,7 +1020,7 @@ function renderRegisterForm() {
         ${umkmNameFieldHTML()}
 
         <div class="form-group">
-          <label class="field-label" for="regEmail">Email Akun</label>
+          <label class="field-label" for="regEmail">Email akun</label>
           <div class="field-wrap">
             <input
               type="email"
@@ -1154,7 +1035,7 @@ function renderRegisterForm() {
 
         <div class="form-group-half">
           <div>
-            <label class="field-label" for="regPwd">Kata Sandi</label>
+            <label class="field-label" for="regPwd">Kata sandi</label>
             <div class="field-wrap">
               <input
                 type="password"
@@ -1168,7 +1049,7 @@ function renderRegisterForm() {
 
           <div>
             <label class="field-label" for="regPwdConfirm">
-              Ulangi Kata Sandi
+              Ulangi Kata sandi
             </label>
             <div class="field-wrap">
               <input
@@ -1199,7 +1080,7 @@ function renderRegisterForm() {
         Sudah memiliki akun?
         <a href="#"
            onclick="event.preventDefault(); showView('login');">
-          Masuk di sini
+          Masuk
         </a>
       </p>
     </div>
@@ -1215,26 +1096,26 @@ function handleRegisterStep1() {
   const agree = document.getElementById('regAgree')?.checked;
 
   if (!authEmailValid(email)) {
-    authNotify('Masukkan alamat email yang valid.');
+    showAuthFieldError('regEmail','Masukkan alamat email yang valid.');
     return;
   }
   if (password.length < 8) {
-    authNotify('Kata sandi minimal 8 karakter.');
+    showAuthFieldError('regPwd','Kata sandi minimal 8 karakter.');
     return;
   }
   if (password !== confirmation) {
-    authNotify('Konfirmasi kata sandi belum sama.');
+    showAuthFieldError('regPwdConfirm','Konfirmasi kata sandi belum sama.');
     return;
   }
   if (!agree) {
-    authNotify('Centang konfirmasi untuk melanjutkan.');
+    showAuthFieldError('regAgree','Centang konfirmasi untuk melanjutkan.');
     return;
   }
 
   if (selectedRole === 'employee') {
     const invitationCode = authValue('regInvitationCode').trim().toUpperCase();
     if (!invitationCode) {
-      authNotify('Kode undangan dari Owner wajib diisi.');
+      showAuthFieldError('regInvitationCode','Kode undangan dari pemilik wajib diisi.');
       return;
     }
     submitRegistration({
@@ -1248,7 +1129,7 @@ function handleRegisterStep1() {
 
   const name = authValue('regName').trim();
   if (!name) {
-    authNotify('Nama UMKM wajib diisi.');
+    showAuthFieldError('regName','Nama UMKM wajib diisi.');
     return;
   }
 
@@ -1312,19 +1193,11 @@ function renderRegisterForm2() {
 
   return `
     <div class="auth-form-wrap">
-      ${authBackHTML()}
 
-      <p style="
-        margin:0 0 12px;
-        color:var(--ka-blue, #6354d9);
-        font-size:10px;
-        font-weight:800;
-        letter-spacing:1px;
-      ">
-        LANGKAH 2 DARI 2 · PROFIL USAHA
+      <p>LANGKAH 2 DARI 2 · PROFIL USAHA
       </p>
 
-      <h1 class="auth-title">Kenalkan usaha Anda.</h1>
+      <h1 class="auth-title">Lengkapi profil usaha</h1>
       <p class="auth-subtitle">
         Lengkapi profil usaha untuk menyelesaikan pendaftaran.
       </p>
@@ -1405,14 +1278,14 @@ function renderRegisterForm2() {
         </div>
 
         <button type="submit" class="btn-auth" id="btnReg2">
-          Buat Akun VISTRA →
+          Buat akun
         </button>
       </form>
 
       <p class="auth-link-text">
         <a href="#"
            onclick="event.preventDefault(); backToRegisterStep1();">
-          ← Kembali ke Data Akun
+          Kembali ke data akun
         </a>
       </p>
     </div>
@@ -1446,17 +1319,17 @@ async function handleRegisterStep2() {
   const omzet = omzetText === '' ? null : Number(omzetText);
 
   if (!name) {
-    authNotify('Nama UMKM wajib diisi.');
+    showAuthFieldError('reg2Name','Nama UMKM wajib diisi.');
     return;
   }
 
   if (!lokasi) {
-    authNotify('Pilih provinsi usaha Anda.');
+    showAuthFieldError('reg2Lokasi','Pilih provinsi usaha Anda.');
     return;
   }
 
   if (!sektor) {
-    authNotify('Pilih sektor usaha Anda.');
+    showAuthFieldError('reg2Sektor','Pilih sektor usaha Anda.');
     return;
   }
 
@@ -1464,7 +1337,7 @@ async function handleRegisterStep2() {
     omzet !== null &&
     (!Number.isSafeInteger(omzet) || omzet < 0)
   ) {
-    authNotify('Omzet harus berupa angka bulat nol atau lebih.');
+    showAuthFieldError('reg2Omzet','Omzet harus berupa angka bulat nol atau lebih.');
     return;
   }
 
@@ -1478,10 +1351,10 @@ async function handleRegisterStep2() {
     omzet
   };
 
-  await submitRegistration(payload, 'btnReg2', 'Buat Akun VISTRA →');
+  await submitRegistration(payload, 'btnReg2', 'Buat akun');
 }
 
-// Dipakai bersama oleh Owner (setelah langkah 2) dan Pegawai (langsung dari langkah 1).
+// Dipakai bersama oleh Owner (setelah langkah 2) dan Karyawan (langsung dari langkah 1).
 async function submitRegistration(payload, buttonId, buttonText) {
   authBusy = true;
   setLoading(buttonId, true);
@@ -1529,6 +1402,36 @@ async function submitRegistration(payload, buttonId, buttonText) {
 // STARTUP — VALIDASI SESI SEBELUM MEMBUKA DASHBOARD
 // ============================================================
 
+const authFormHost = document.getElementById('auth-form-container');
+authFormHost.addEventListener('invalid', event => {
+  const field = event.target;
+  if (!field.id) return;
+  const message = field.validity.typeMismatch && field.type === 'email'
+    ? 'Masukkan alamat email yang valid.'
+    : field.validity.valueMissing ? 'Isi bagian ini untuk melanjutkan.' : field.validationMessage;
+  showAuthFieldError(field.id,message,false);
+},true);
+authFormHost.addEventListener('input', event => {
+  const field = event.target;
+  if (!field.hasAttribute('aria-invalid')) return;
+  const errorId = field.id + '-error';
+  document.getElementById(errorId)?.remove();
+  field.removeAttribute('aria-invalid');
+  const remaining = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== errorId);
+  if (remaining.length) field.setAttribute('aria-describedby',remaining.join(' '));
+  else field.removeAttribute('aria-describedby');
+});
+
+function openEmployeeRegistration() {
+  if (window.location.hash !== '#daftar-karyawan') return false;
+  history.replaceState(history.state, '', window.location.pathname + window.location.search);
+  selectedRole = 'employee';
+  showView('register');
+  return true;
+}
+
+window.addEventListener('hashchange', openEmployeeRegistration);
+
 document.addEventListener('DOMContentLoaded', async () => {
   if (typeof AuthAPI === 'undefined') {
     showView('landing');
@@ -1570,7 +1473,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       : null;
   }
 
-  let view = savedView();
+  if (openEmployeeRegistration()) return;
+  const reminder = new URLSearchParams(location.search).get('evaluasi');
+  let view = ['isi', 'tim'].includes(reminder) ? (hasSession ? 'dashboard' : 'login') : savedView();
 
   if (view === 'register2') {
     view = 'register';

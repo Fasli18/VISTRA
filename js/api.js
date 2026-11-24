@@ -87,7 +87,7 @@ const AuthAPI = {
 };
 
 const FormAPI = {
-  async submit(answers) { return apiCall('submit', 'POST', answers); },
+  async submit(answers, periodId) { return apiCall('submit', 'POST', { ...answers, period_id: periodId }); },
   async getStatus() { return apiCall('submission_status'); }
 };
 

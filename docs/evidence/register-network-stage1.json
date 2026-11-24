@@ -1,0 +1,19 @@
+{
+  "public_tunnel_started": false,
+  "n8n_bind": "127.0.0.1:5678",
+  "health_http": 200,
+  "existing_image_preserved": true,
+  "existing_environment_preserved": true,
+  "existing_bind_data_preserved": true,
+  "workflow_count": 3,
+  "credential_count": 5,
+  "original_container_deleted": false,
+  "backup_container": "n8n-before-loopback-20261125-012359",
+  "backup_container_running": false,
+  "workflow_activated": false,
+  "sqlite_backup_created": true,
+  "credential_encrypted_values_unchanged": true,
+  "all_workflow_activation_states_preserved": true,
+  "post_rebind_bridge_http": 200,
+  "post_rebind_bridge_probe": "AUDIT-8787-S1"
+}

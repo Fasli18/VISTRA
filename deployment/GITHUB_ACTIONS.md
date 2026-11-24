@@ -28,7 +28,7 @@ mengambil nilai dari Secrets. Jangan menggunakan kredensial atau secret proyek l
   menserialkan deployment; run aktif tidak dibatalkan oleh push berikutnya.
 - Build memakai source checkout dan `tools/build_release.py`, menuju folder
   baru di `runner.temp`. Tidak mengambil paket Desktop atau config lokal.
-- Allowlist harus tepat 22 file dan sama dengan daftar independen di
+- Allowlist harus tepat 28 file dan sama dengan daftar independen di
   `tools/deploy_runtime.py`. File harus tracked, tidak kosong, tanpa symlink;
   config privat tracked, perubahan proteksi wajib, atau indikasi secret tertentu
   membuat job gagal. Pemindaian pola bukan jaminan mendeteksi semua secret.
@@ -70,6 +70,11 @@ atau verifikasi aturan Apache di hosting. Tidak membaca config privat, mengubah
 database, memanggil n8n, menyentuh KARSA, melakukan commit atau push.
 
 ## Validasi lokal tanpa deployment
+
+Pembaruan 25 November 2026: helper `backend/php/register_webhook.php` menambah
+inventaris menjadi 23 file. Daftar independen uploader dan builder telah
+disesuaikan. Review historis 12 November di atas tetap mencatat versi 22 file.
+Perubahan ini tidak menjalankan Actions, upload, atau aktivasi webhook.
 
 ```sh
 python3 tools/deploy_runtime.py validate-source

@@ -1,0 +1,16 @@
+{
+  "inbound_key": "REPLACE_WITH_RANDOM_INBOUND_KEY",
+  "n8n_key": "REPLACE_WITH_DIFFERENT_RANDOM_N8N_KEY",
+  "allowed_recipients": [],
+  "allow_all_recipients": false,
+  "n8n_test_mode": true,
+  "hourly_limit": 20,
+  "evaluation_enabled": false,
+  "invitation_enabled": false,
+  "invitation_inbound_key": "REPLACE_WITH_INDEPENDENT_INVITATION_KEY",
+  "invitation_n8n_key": "REPLACE_WITH_INDEPENDENT_INVITATION_JWT_KEY",
+  "invitation_registration_url": "http://localhost/VISTRA/#daftar-karyawan",
+  "invitation_allowed_recipients": [],
+  "invitation_local_php": "",
+  "invitation_allow_all_recipients": false
+}

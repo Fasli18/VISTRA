@@ -1,0 +1,164 @@
+{
+  "id": "b46e03a9-781f-4bc6-ae99-0be03741c802",
+  "name": "VISTRA - 2. Hasil Evaluasi (Hermes + Gmail)",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Webhook Evaluation",
+      "webhookId": "vistra-evaluation",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vistra-evaluation",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {
+          "responseCode": {
+            "values": {
+              "responseCode": 202
+            }
+          }
+        }
+      },
+      "id": "evaluation-0",
+      "position": [
+        240,
+        300
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Validate Official Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "\nconst b=$json.body;\nconst keys=['event','event_id','result_id','umkm_id','period_id','email','umkm_name','period_name','score_on_5','health_category','factors'];\nif (!b || Object.keys(b).length!==keys.length || keys.some(k=>!(k in b)) || b.event!=='evaluation.published') throw Error('Invalid envelope');\nfor (const k of ['result_id','umkm_id','period_id']) if (!Number.isInteger(b[k]) || b[k]<1 || b[k]>4294967295) throw Error('Invalid ID');\nif(b.event_id!==`vistra.evaluation.published:${b.result_id}`) throw Error('Invalid event ID');\nfor(const [k,max] of [['email',180],['umkm_name',150],['period_name',180]]) if(typeof b[k]!=='string'||!b[k].trim()||b[k]!==b[k].trim()||[...b[k]].length>max||/[\\x00-\\x1f\\x7f-\\x9f]/.test(b[k])) throw Error('Invalid text');\nif(!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\\.[A-Za-z]{2,63}$/.test(b.email)) throw Error('Invalid email');\nif(typeof b.score_on_5!=='number'||!Number.isFinite(b.score_on_5)||b.score_on_5<0||b.score_on_5>5||!['SANGAT BAIK','BAIK','CUKUP','PERLU PERHATIAN'].includes(b.health_category)) throw Error('Invalid official result');\nconst factors=['INS','OV','LDI','WEQ','OPS','ECT'];\nif(!b.factors||Object.keys(b.factors).length!==6||factors.some(k=>typeof b.factors[k]!=='number'||!Number.isFinite(b.factors[k])||b.factors[k]<0||b.factors[k]>1)) throw Error('Invalid factors');\nreturn [{json:b}];\n"
+      },
+      "id": "evaluation-1",
+      "position": [
+        480,
+        300
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Hermes Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8787/ask",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({prompt:'Anda analis VISTRA. Analisis hasil RESMI berikut tanpa menghitung ulang skor, bobot, atau kategori. Jangan mengarang fakta usaha atau menjanjikan keberhasilan. Jawab HANYA JSON valid dengan analysis (teks Indonesia 1 paragraf, maksimal 1500 karakter) dan recommendations (array TEPAT 3 saran strategis praktis, masing-masing maksimal 500 karakter). Tidak ada HTML atau markdown. Data resmi: '+JSON.stringify({score_on_5:$json.score_on_5,health_category:$json.health_category,factors:$json.factors})}) }}",
+        "options": {
+          "timeout": 90000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "evaluation-2",
+      "position": [
+        720,
+        300
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Render VISTRA Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "\nconst b=$('Validate Official Result').first().json;\nif(typeof $json.reply!=='string'||$json.reply.length>5000) throw Error('Invalid AI reply');\nconst ai=JSON.parse($json.reply);\nif(!ai||Object.keys(ai).sort().join(',')!=='analysis,recommendations'||typeof ai.analysis!=='string'||!ai.analysis.trim()||ai.analysis.length>1500||!Array.isArray(ai.recommendations)||ai.recommendations.length!==3||ai.recommendations.some(v=>typeof v!=='string'||!v.trim()||v.length>500)) throw Error('Invalid AI analysis');\nconst esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst rows=['INS','OV','LDI','WEQ','OPS','ECT'].map(k=>`<tr><td style=\"padding:8px;border-bottom:1px solid #ddd\">${k}</td><td style=\"padding:8px;border-bottom:1px solid #ddd\">${(b.factors[k]*5).toFixed(2)} / 5</td></tr>`).join('');\nconst html=`<!doctype html><html lang=\"id\"><body style=\"margin:0;background:#f2f4f7;font-family:Arial,sans-serif;color:#172337\"><main style=\"max-width:640px;margin:24px auto;background:white;padding:28px\"><p style=\"color:#145b63;font-weight:bold\">VISTRA · Visi dan Strategi</p><h1 style=\"font-size:24px\">Laporan kesehatan UMKM</h1><p>${esc(b.umkm_name)}<br>Periode: ${esc(b.period_name)}</p><h2>${b.score_on_5.toFixed(2)} / 5 — ${esc(b.health_category)}</h2><p>Skor dan kategori resmi VISTRA pada publikasi pertama hasil ini.</p><table style=\"width:100%;border-collapse:collapse\"><caption>Enam faktor evaluasi</caption><thead><tr><th scope=\"col\">Faktor</th><th scope=\"col\">Skor</th></tr></thead><tbody>${rows}</tbody></table><h2 style=\"font-size:20px\">Analisis kondisi usaha</h2><p>${esc(ai.analysis)}</p><h2 style=\"font-size:20px\">Tiga rekomendasi strategis</h2><ol>${ai.recommendations.map(v=>`<li style=\"margin:12px 0\">${esc(v)}</li>`).join('')}</ol><p style=\"font-size:13px;color:#526075\">Analisis AI merupakan saran pendamping. Skor resmi dihitung oleh VISTRA. Hasil terbaru tersedia pada dashboard Anda.</p><p>Tim VISTRA</p></main></body></html>`;\nreturn [{json:{email:b.email,subject:'Hasil Evaluasi Kesehatan UMKM VISTRA - '+b.period_name,html}}];\n"
+      },
+      "id": "evaluation-3",
+      "position": [
+        960,
+        300
+      ],
+      "retryOnFail": false
+    },
+    {
+      "name": "Gmail Evaluation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "evaluation-4",
+      "position": [
+        1200,
+        300
+      ],
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Webhook Evaluation": {
+      "main": [
+        [
+          {
+            "node": "Validate Official Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Official Result": {
+      "main": [
+        [
+          {
+            "node": "Hermes Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hermes Analysis": {
+      "main": [
+        [
+          {
+            "node": "Render VISTRA Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render VISTRA Email": {
+      "main": [
+        [
+          {
+            "node": "Gmail Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 150,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {}
+}

@@ -49,7 +49,7 @@ jobs:
           done < <(find "$RELEASE_DIR" -type f -name '*.js' -print0)
 
       # Credentials are exposed only to this step, after all build checks pass.
-      - name: Upload 22 runtime files to VISTRA htdocs (no deletion)
+      - name: Upload approved runtime files to VISTRA htdocs (no deletion)
         env:
           VISTRA_FTP_HOST: ${{ secrets.VISTRA_FTP_HOST }}
           VISTRA_FTP_USERNAME: ${{ secrets.VISTRA_FTP_USERNAME }}

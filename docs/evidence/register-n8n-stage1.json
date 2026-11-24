@@ -1,0 +1,38 @@
+{
+  "workflow_name": "VISTRA - 1. Register (Hermes + Gmail)",
+  "workflow_active": false,
+  "pinned_data": false,
+  "source": "n8n browser logs of authorized local test, inspected 25 November 2026",
+  "nodes": [
+    {
+      "name": "Webhook Register",
+      "status": "Success",
+      "duration_ms": 1,
+      "started_at_jakarta": "2026-11-25T01:06:01.810+07:00",
+      "event_id": "vistra.owner.registered:1795543561:1795543561",
+      "response_code": 202
+    },
+    {
+      "name": "Hermes Susun Sambutan",
+      "status": "Success",
+      "duration_ms": 6067,
+      "started_at_jakarta": "2026-11-25T01:06:01.812+07:00",
+      "url": "http://host.docker.internal:8787/ask",
+      "reply_sha256": "c9f34e2490b671f45434b6fe38534ff4e9e2be7d51988d2fe550fb3f1dc7f20e",
+      "hermes_session_match": true
+    },
+    {
+      "name": "Kirim Email Sambutan",
+      "status": "Success",
+      "duration_ms": 1467,
+      "started_at_jakarta": "2026-11-25T01:06:07.881+07:00",
+      "message_id": "1a20ebc935086cf1",
+      "label_ids": [
+        "SENT"
+      ],
+      "subject": "Selamat Datang di VISTRA, SUBURB!",
+      "recipient_inbox_confirmed_by_user": true
+    }
+  ],
+  "notes": "Header authentication secrets, recipient address, passwords and tokens omitted. This is redacted recorded evidence, not a raw n8n execution export; saveManualExecutions is false."
+}

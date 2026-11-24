@@ -19,6 +19,10 @@ require_once __DIR__ . '/php/config.php';
 require_once __DIR__ . '/php/db.php';
 
 require_once __DIR__ . '/php/validator.php';
+require_once __DIR__ . '/php/evaluation_calendar.php';
+require_once __DIR__ . '/php/register_webhook.php';
+require_once __DIR__ . '/php/evaluation_webhook.php';
+require_once __DIR__ . '/php/invitation_webhook.php';
 
 
 
@@ -110,7 +114,9 @@ function needOwner(array $u): void { if (!in_array($u['role'], ['owner','platfor
 
 // Read-only: a closed/latest period is never reopened by status or submit.
 function currentEvaluationPeriod(int $umkmId): ?array {
-    return DB::fetchOne('SELECT * FROM evaluation_periods WHERE umkm_id=? ORDER BY id DESC LIMIT 1', [$umkmId]);
+    return monthlyEvaluationEnabled(DB::pdo())
+        ? ensureMonthlyEvaluationPeriod(DB::pdo(), $umkmId)
+        : DB::fetchOne('SELECT * FROM evaluation_periods WHERE umkm_id=? ORDER BY id DESC LIMIT 1', [$umkmId]);
 }
 
 
@@ -200,46 +206,35 @@ function calculatePeriodResult(int $periodId, int $umkmId): ?array {
 
 
 
-    $pdo = DB::pdo();
+    $old = DB::fetchOne('SELECT id FROM evaluation_results WHERE umkm_id=? AND period_id=? FOR UPDATE', [$umkmId,$periodId]);
 
-    $pdo->beginTransaction();
+    if ($old) {
 
-    try {
+        $rid = (int)$old['id'];
 
-        $old = DB::fetchOne('SELECT id FROM evaluation_results WHERE umkm_id=? AND period_id=? FOR UPDATE', [$umkmId,$periodId]);
+        DB::execute('UPDATE evaluation_results SET score_composite=?,score_on_5=?,health_category=?,respondent_count=?,status="published",calculated_at=NOW(),published_at=NOW() WHERE id=?', [$composite,$score5,$category,count($employees)+1,$rid]);
 
-        if ($old) {
+        DB::execute('DELETE FROM result_factor_scores WHERE result_id=?', [$rid]);
 
-            $rid = (int)$old['id'];
+    } else {
 
-            DB::execute('UPDATE evaluation_results SET score_composite=?,score_on_5=?,health_category=?,respondent_count=?,status="published",calculated_at=NOW(),published_at=NOW() WHERE id=?', [$composite,$score5,$category,count($employees)+1,$rid]);
+        $rid = DB::execute('INSERT INTO evaluation_results(umkm_id,period_id,score_composite,score_on_5,health_category,respondent_count,status,calculated_at,published_at) VALUES(?,?,?,?,?,? ,"published",NOW(),NOW())', [$umkmId,$periodId,$composite,$score5,$category,count($employees)+1]);
 
-            DB::execute('DELETE FROM result_factor_scores WHERE result_id=?', [$rid]);
+    }
 
-        } else {
+    foreach ($scores as $factor=>$value) {
 
-            DB::execute('INSERT INTO evaluation_results(umkm_id,period_id,score_composite,score_on_5,health_category,respondent_count,status,calculated_at,published_at) VALUES(?,?,?,?,?,? ,"published",NOW(),NOW())', [$umkmId,$periodId,$composite,$score5,$category,count($employees)+1]);
+        $n = in_array($factor,['INS','OPS','ECT'],true) ? 1 : count($employees);
 
-            $rid = (int)$pdo->lastInsertId();
+        DB::execute('INSERT INTO result_factor_scores(result_id,factor_key,factor_score,respondent_count) VALUES(?,?,?,?)', [$rid,$factor,round($value,4),$n]);
 
-        }
+    }
 
-        foreach ($scores as $factor=>$value) {
+    // Preserve the official period status; aggregation must not reopen a lock.
 
-            $n = in_array($factor,['INS','OPS','ECT'],true) ? 1 : count($employees);
+    DB::execute("UPDATE evaluation_periods SET completed_at=NOW() WHERE id=?", [$periodId]);
 
-            DB::execute('INSERT INTO result_factor_scores(result_id,factor_key,factor_score,respondent_count) VALUES(?,?,?,?)', [$rid,$factor,round($value,4),$n]);
-
-        }
-
-        // Preserve the official period status; aggregation must not reopen a lock.
-
-        DB::execute("UPDATE evaluation_periods SET completed_at=NOW() WHERE id=?", [$periodId]);
-
-        $pdo->commit();
-
-    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-
+    vistraQueueEvaluation($rid,$umkmId,$periodId,$scores,$score5,$category);
     return ['result_id'=>$rid,'scores'=>$scores,'composite'=>['composite'=>$composite,'scoreOn5'=>$score5,'category'=>$category],
 
         'score_composite'=>$composite,'score_on_5'=>$score5,'health_category'=>$category,'respondent_count'=>count($employees)+1,'employee_count'=>count($employees)];
@@ -253,6 +248,47 @@ $action = (string)($_GET['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
+
+    if ($action === 'pending_reminders') {
+        header('Cache-Control: no-store');
+        $settingsFile = __DIR__ . '/php/pending_reminders.local.php';
+        $local = in_array(APP_ENV, ['local', 'development', 'test'], true)
+            && in_array(DB_HOST, ['localhost', '127.0.0.1', '::1'], true);
+        $production = APP_ENV === 'production' && DB_NAME === 'if0_43420750_vistra_db'
+            && !in_array(DB_HOST, ['localhost', '127.0.0.1', '::1'], true);
+        if ((!$local && !$production) || !is_file($settingsFile)) {
+            apiOut(false, null, 'Endpoint tidak tersedia.', 404);
+        }
+        $settings = require $settingsFile;
+        $key = $settings['key'] ?? null;
+        if (!is_string($key) || strlen($key) < 32
+            || !hash_equals($key, $_SERVER['HTTP_X_VISTRA_REMINDER_KEY'] ?? '')) {
+            apiOut(false, null, 'Akses ditolak.', 403);
+        }
+        $mode = $_GET['mode'] ?? 'preview';
+        if (!in_array($mode, ['preview', 'claim'], true)) {
+            apiOut(false, null, 'Mode tidak valid.', 400);
+        }
+        $claim = $mode === 'claim';
+        $expectedMethod = $claim ? 'POST' : 'GET';
+        if ($method !== $expectedMethod) {
+            header('Allow: ' . $expectedMethod);
+            apiOut(false, null, 'Metode tidak diizinkan.', 405);
+        }
+        if ($claim && (!$production || ($settings['enabled'] ?? false) !== true)) {
+            apiOut(false, null, 'Cakupan pengiriman belum dikonfigurasi.', 503);
+        }
+        require_once __DIR__ . '/php/pending_reminders.php';
+        $now = evaluationNow();
+        $users = vistraPendingReminderUsers(DB::pdo(), $now, $claim);
+        foreach ($users as &$user) {
+            $user['send_allowed'] = $claim;
+        }
+        unset($user);
+        echo json_encode(['status' => 'success', 'users' => $users],
+            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
 
     // Public list for the existing registration form. Registration itself is protected by invitation code.
 
@@ -286,7 +322,9 @@ try {
 
             if ($role==='owner') {
 
-                if (mb_strlen($name)<2) apiOut(false,null,'Nama UMKM minimal 2 karakter.',422);
+                if (mb_strlen($name)<2 || mb_strlen($name)>150 || preg_match('/[\x00-\x1f\x7f]/u', $name)) apiOut(false,null,'Nama UMKM harus 2–150 karakter tanpa karakter kontrol.',422);
+                $sector = trim((string)($b['sektor']??''));
+                if (mb_strlen($sector)>80 || preg_match('/[\x00-\x1f\x7f]/u', $sector) || strlen($email)>180) apiOut(false,null,'Data registrasi tidak valid.',422);
 
                 if (DB::fetchOne('SELECT id FROM umkms WHERE LOWER(TRIM(name))=LOWER(TRIM(?))',[$name])) apiOut(false,null,'UMKM sudah terdaftar.',409);
 
@@ -299,7 +337,11 @@ try {
                 $mid=(int)$pdo->lastInsertId(); DB::execute('UPDATE users SET umkm_id=? WHERE id=?',[$mid,$uid]);
 
                 // Initial period belongs to the authorized Owner-registration POST.
-                DB::execute("INSERT INTO evaluation_periods(umkm_id,period_name,status,min_employee_responses,started_at,created_by) VALUES(?,?,'open',1,NOW(),?)",[$mid,'Evaluasi '.date('F Y'),$uid]);
+                if (monthlyEvaluationEnabled($pdo)) {
+                    currentEvaluationPeriod($mid);
+                } else {
+                    DB::execute("INSERT INTO evaluation_periods(umkm_id,period_name,status,min_employee_responses,started_at,created_by) VALUES(?,?,'open',1,NOW(),?)",[$mid,'Evaluasi '.date('F Y'),$uid]);
+                }
 
             } else {
 
@@ -332,6 +374,8 @@ try {
             }
 
             $pdo->commit();
+
+            if ($role === 'owner') vistraNotifyOwnerRegistered($uid, $mid, $email, $name, $sector);
 
             $token=makeToken($uid);
 
@@ -449,19 +493,35 @@ function invitationDecryptCode(?string $encoded): ?string {
 
         $email=strtolower(trim((string)($b['invited_email']??'')));
 
-        if (!filter_var($email,FILTER_VALIDATE_EMAIL)) apiOut(false,null,'Masukkan email pegawai yang valid.',422);
-
-        if (DB::fetchOne('SELECT id FROM users WHERE email=?',[$email])) apiOut(false,null,'Email tersebut sudah memiliki akun VISTRA.',409);
-
-        $pending=DB::fetchOne('SELECT id FROM invitation_codes WHERE umkm_id=? AND invited_email=? AND is_active=1 AND used_count=0 AND expires_at>NOW() LIMIT 1',[(int)$u['umkm_id'],$email]);
-
-        if ($pending) apiOut(false,null,'Masih ada undangan aktif untuk email tersebut. Cabut undangan lama sebelum membuat yang baru.',409);
+        if (strlen($email)>180 || !filter_var($email,FILTER_VALIDATE_EMAIL)) apiOut(false,null,'Masukkan email pegawai yang valid.',422);
 
         $raw='KOYO-'.strtoupper(bin2hex(random_bytes(4))); $days=max(1,min(30,(int)($b['valid_days']??7)));
 
-        DB::execute('INSERT INTO invitation_codes(umkm_id,owner_id,invited_email,code_hash,code_encrypted,max_uses,expires_at) VALUES(?,?,?,?,?,1,DATE_ADD(NOW(),INTERVAL ? DAY))',[(int)$u['umkm_id'],(int)$u['id'],$email,hash('sha256',$raw),invitationEncryptCode($raw),$days]);
+        $pdo=DB::pdo();
+        $pdo->beginTransaction();
+        try {
+            // Serialize invitation creation for this UMKM to enforce the existing pending check.
+            DB::fetchOne('SELECT id FROM umkms WHERE id=? FOR UPDATE',[(int)$u['umkm_id']]);
+            if (DB::fetchOne('SELECT id FROM users WHERE email=?',[$email])) {
+                $pdo->rollBack();
+                apiOut(false,null,'Email tersebut sudah memiliki akun VISTRA.',409);
+            }
+            $pending=DB::fetchOne('SELECT id FROM invitation_codes WHERE umkm_id=? AND invited_email=? AND is_active=1 AND used_count=0 AND expires_at>NOW() LIMIT 1',[(int)$u['umkm_id'],$email]);
+            if ($pending) {
+                $pdo->rollBack();
+                apiOut(false,null,'Masih ada undangan aktif untuk email tersebut. Cabut undangan lama sebelum membuat yang baru.',409);
+            }
+            DB::execute('INSERT INTO invitation_codes(umkm_id,owner_id,invited_email,code_hash,code_encrypted,max_uses,expires_at) VALUES(?,?,?,?,?,1,DATE_ADD(NOW(),INTERVAL ? DAY))',[(int)$u['umkm_id'],(int)$u['id'],$email,hash('sha256',$raw),invitationEncryptCode($raw),$days]);
+            $invitationId=(int)$pdo->lastInsertId();
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
 
-        apiOut(true,['invitation_code'=>$raw,'invited_email'=>$email,'expires_in_days'=>$days,'max_uses'=>1],'Undangan personal berhasil dibuat. Kode hanya dapat digunakan oleh email penerima dan satu kali.');
+        $delivery=vistraNotifyEmployeeInvited($invitationId);
+        apiOut(true,['invitation_code'=>$raw,'invited_email'=>$email,'expires_in_days'=>$days,'max_uses'=>1,'email_delivery'=>$delivery],
+            'Undangan personal berhasil dibuat. Kode hanya dapat digunakan oleh email penerima dan satu kali.');
 
     }
 
@@ -523,30 +583,44 @@ function invitationDecryptCode(?string $encoded): ?string {
 
 
 
-    if ($action==='create_period' && $method==='POST') {
-
-        $u=currentUser(); needOwner($u); $b=apiInput(); $name=trim((string)($b['period_name']??''));
-
+    if (in_array($action, ['create_period', 'close_period'], true) && $method === 'POST') {
+        currentUser();
+        if (monthlyEvaluationEnabled(DB::pdo())) {
+            apiOut(false, null, 'Periode evaluasi dibuka dan ditutup otomatis setiap bulan.', 409);
+        }
+        $u=currentUser(); needOwner($u); $b=apiInput();
+        $umkmId=(int)$u['umkm_id'];
+        if ($action === 'close_period') {
+            $periodId=(int)($b['period_id']??0);
+            if ($periodId<1) apiOut(false,null,'ID periode tidak valid.',422);
+            $period=DB::fetchOne('SELECT id,status FROM evaluation_periods WHERE id=? AND umkm_id=?',[$periodId,$umkmId]);
+            if (!$period) apiOut(false,null,'Periode tidak ditemukan.',404);
+            DB::execute("UPDATE evaluation_periods SET status='closed' WHERE id=? AND umkm_id=?",[$periodId,$umkmId]);
+            apiOut(true,['period_id'=>$periodId,'status'=>'closed'],'Periode berhasil dikunci.');
+        }
+        $name=trim((string)($b['period_name']??''));
         if (!$name) apiOut(false,null,'Nama periode wajib diisi.',422);
-
-        $duplicate=DB::fetchOne('SELECT id FROM evaluation_periods WHERE umkm_id=? AND period_name=?',[(int)$u['umkm_id'],$name]);
-        if($duplicate) apiOut(false,null,'Nama periode tersebut sudah digunakan. Gunakan nama periode yang berbeda.',409);
+        if (DB::fetchOne('SELECT id FROM evaluation_periods WHERE umkm_id=? AND period_name=?',[$umkmId,$name])) {
+            apiOut(false,null,'Nama periode tersebut sudah digunakan. Gunakan nama periode yang berbeda.',409);
+        }
         $pdo=DB::pdo(); $pdo->beginTransaction();
         try {
-            DB::execute("UPDATE evaluation_periods SET status='closed' WHERE umkm_id=? AND status IN ('open','published')",[(int)$u['umkm_id']]);
-            DB::execute("INSERT INTO evaluation_periods(umkm_id,period_name,status,min_employee_responses,started_at,created_by) VALUES(?,?,'open',?,NOW(),?)",[(int)$u['umkm_id'],$name,max(1,min(50,(int)($b['min_employee_responses']??1))),(int)$u['id']]);
+            DB::execute("UPDATE evaluation_periods SET status='closed' WHERE umkm_id=? AND status IN ('open','published')",[$umkmId]);
+            DB::execute("INSERT INTO evaluation_periods(umkm_id,period_name,status,min_employee_responses,started_at,created_by) VALUES(?,?,'open',?,NOW(),?)",[$umkmId,$name,max(1,min(50,(int)($b['min_employee_responses']??1))),(int)$u['id']]);
             $newPeriodId=(int)$pdo->lastInsertId();
             $pdo->commit();
-        } catch(Throwable $e) { if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-
-        apiOut(true,['period_id'=>$newPeriodId],'Periode baru berhasil dibuat. Periode sebelumnya dikunci dan riwayatnya tetap tersimpan.');
-
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        apiOut(true,['period_id'=>$newPeriodId],'Periode baru berhasil dibuat.');
     }
 
     if ($action==='periods' && $method==='GET') {
 
         $u=currentUser();
 
+        if ($u['role'] !== 'platform_admin') currentEvaluationPeriod((int)$u['umkm_id']);
         $rows=$u['role']==='platform_admin' ? DB::fetchAll('SELECT p.*,m.name AS umkm_name FROM evaluation_periods p JOIN umkms m ON m.id=p.umkm_id ORDER BY p.id DESC') : DB::fetchAll('SELECT * FROM evaluation_periods WHERE umkm_id=? ORDER BY id DESC',[(int)$u['umkm_id']]);
 
         apiOut(true,$rows,'Daftar periode.');
@@ -559,6 +633,7 @@ function invitationDecryptCode(?string $encoded): ?string {
         $u=currentUser();
         if (!in_array($u['role'],['owner','employee'],true)) apiOut(false,null,'Akses ditolak.',403);
         $umkmId=(int)$u['umkm_id'];
+        currentEvaluationPeriod($umkmId);
         $rows=DB::fetchAll(
             "SELECT p.id AS period_id,p.period_name,p.status AS period_status,p.started_at,p.created_at,
                     r.id AS result_id,r.score_on_5,r.health_category,r.respondent_count,r.status AS result_status,
@@ -591,25 +666,18 @@ function invitationDecryptCode(?string $encoded): ?string {
         apiOut(true,$rows,'Riwayat evaluasi berhasil diambil.');
     }
 
-    // Mengunci periode agar tidak menerima submission baru. Data historis tetap tersimpan.
-    if ($action==='close_period' && $method==='POST') {
-        $u=currentUser(); needOwner($u); $b=apiInput();
-        $periodId=(int)($b['period_id']??0);
-        if ($periodId<1) apiOut(false,null,'ID periode tidak valid.',422);
-        $period=DB::fetchOne('SELECT id,status FROM evaluation_periods WHERE id=? AND umkm_id=?',[$periodId,(int)$u['umkm_id']]);
-        if (!$period) apiOut(false,null,'Periode tidak ditemukan.',404);
-        if ($period['status']==='closed') apiOut(true,['period_id'=>$periodId,'status'=>'closed'],'Periode sudah dikunci.');
-        DB::execute("UPDATE evaluation_periods SET status='closed' WHERE id=? AND umkm_id=?",[$periodId,(int)$u['umkm_id']]);
-        apiOut(true,['period_id'=>$periodId,'status'=>'closed'],'Periode berhasil dikunci. Riwayat evaluasi tetap tersimpan.');
-    }
-
-
-
     if ($action==='submit' && $method==='POST') {
 
         $u=currentUser(); if(!in_array($u['role'],['owner','employee'],true)) apiOut(false,null,'Role tidak dapat mengisi evaluasi.',403);
 
-        $b=apiInput(); $period = !empty($b['period_id']) ? DB::fetchOne('SELECT * FROM evaluation_periods WHERE id=? AND umkm_id=?',[(int)$b['period_id'],(int)$u['umkm_id']]) : currentEvaluationPeriod((int)$u['umkm_id']);
+        $b=apiInput();
+        $monthly = monthlyEvaluationEnabled(DB::pdo());
+        $period = !$monthly && !empty($b['period_id'])
+            ? DB::fetchOne('SELECT * FROM evaluation_periods WHERE id=? AND umkm_id=?',[(int)$b['period_id'],(int)$u['umkm_id']])
+            : currentEvaluationPeriod((int)$u['umkm_id']);
+        if ($period && isset($b['period_id']) && (int)$b['period_id'] !== (int)$period['id']) {
+            apiOut(false, null, 'Periode sudah berganti. Buka kembali formulir untuk mengisi periode baru.', 409);
+        }
 
         if (!$period || !in_array($period['status'],['open','published'],true)) apiOut(false,null,'Periode evaluasi tidak tersedia atau sudah ditutup.',409);
 
@@ -632,10 +700,15 @@ function invitationDecryptCode(?string $encoded): ?string {
         try {
 
             // Serialize acceptance with an Owner locking this period concurrently.
-            $lockedPeriod=DB::fetchOne('SELECT status FROM evaluation_periods WHERE id=? AND umkm_id=? FOR UPDATE',[$pid,(int)$u['umkm_id']]);
-            if (!$lockedPeriod || !in_array($lockedPeriod['status'],['open','published'],true)) {
+            $lockedPeriod=DB::fetchOne('SELECT * FROM evaluation_periods WHERE id=? AND umkm_id=? FOR UPDATE',[$pid,(int)$u['umkm_id']]);
+            if (!$lockedPeriod || ($monthly && $lockedPeriod['month_start'] !== evaluationMonthStart(evaluationNow())->format('Y-m-d'))
+                || !in_array($lockedPeriod['status'],['open','published'],true)) {
                 $pdo->rollBack();
                 apiOut(false,null,'Periode evaluasi tidak tersedia atau sudah ditutup.',409);
+            }
+            if (DB::fetchOne('SELECT id FROM submissions WHERE period_id=? AND user_id=?',[$pid,(int)$u['id']])) {
+                $pdo->rollBack();
+                apiOut(false,null,'Anda sudah mengirim evaluasi pada periode ini.',409);
             }
             DB::execute('INSERT INTO submissions(period_id,user_id,role,status,validation_pass,submitted_at,validated_at,score_ins,score_ov,score_ldi,score_weq,score_ops,score_ect,score_composite,score_on_5,health_category) VALUES(?,?,?,"validated",1,NOW(),NOW(),?,?,?,?,?,?,?,?,?)',[$pid,(int)$u['id'],$u['role'],$cols['INS'],$cols['OV'],$cols['LDI'],$cols['WEQ'],$cols['OPS'],$cols['ECT'],null,null,null]);
 
@@ -653,13 +726,15 @@ function invitationDecryptCode(?string $encoded): ?string {
 
             }
 
-            logWarnings($sid,$validated['warnings']); $pdo->commit();
+            logWarnings($sid,$validated['warnings']);
+            $result=calculatePeriodResult($pid,(int)$u['umkm_id']);
+            $pdo->commit();
 
         } catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 
-        $result=calculatePeriodResult($pid,(int)$u['umkm_id']);
+        if ($result) vistraDispatchEvaluation((int)$result['result_id']);
 
-        $response=['submission_id'=>$sid,'period_id'=>$pid,'scores'=>$validated['scores'],'composite'=>$validated['composite'],'warnings'=>$validated['warnings'],'evaluation_status'=>$result?'published':'incomplete','n8n_status'=>$n8nResult['ok']?'connected':'fallback'];
+        $response=['submission_id'=>$sid,'period_id'=>$pid,'period'=>$period,'scores'=>$validated['scores'],'composite'=>$validated['composite'],'warnings'=>$validated['warnings'],'evaluation_status'=>$result?'published':'incomplete','n8n_status'=>$n8nResult['ok']?'connected':'fallback'];
 
         if($result){$response['evaluation_result']=$result;$response['composite']=$result['composite'];$response['scores']=array_merge($response['scores'],array_map(fn($v)=>['normScore'=>$v,'scoreOn5'=>round($v*5,2)],$result['scores']));}
 
@@ -671,9 +746,9 @@ function invitationDecryptCode(?string $encoded): ?string {
 
     if ($action==='submission_status' && $method==='GET') {
 
-        $u=currentUser(); $period=currentEvaluationPeriod((int)$u['umkm_id']);
-
+        $u=currentUser();
         if (!in_array($u['role'], ['owner','employee'], true)) apiOut(false,null,'Role tidak dapat mengisi evaluasi.',403);
+        $period=currentEvaluationPeriod((int)$u['umkm_id']);
         $s=$period ? DB::fetchOne('SELECT id,status,submitted_at,period_id FROM submissions WHERE user_id=? AND period_id=? ORDER BY id DESC LIMIT 1',[(int)$u['id'],(int)$period['id']]) : null;
         $canSubmit=$period && in_array($period['status'],['open','published'],true) && !$s;
         apiOut(true,['has_submitted'=>(bool)$s,'submission'=>$s,'period'=>$period,'can_submit'=>(bool)$canSubmit],'Status evaluasi berhasil diambil.');
@@ -694,7 +769,7 @@ function invitationDecryptCode(?string $encoded): ?string {
 
         // Periode evaluasi terbaru untuk UMKM ini.
 
-        $period=DB::fetchOne("SELECT * FROM evaluation_periods WHERE umkm_id=? ORDER BY id DESC LIMIT 1",[$umkmId]);
+        $period=currentEvaluationPeriod($umkmId);
 
 
 
@@ -766,7 +841,7 @@ function invitationDecryptCode(?string $encoded): ?string {
             'active_accounts'=>$activeEmployees+1,
             'complete'=>$ownerHasSubmitted && $validatedEmployees >= $requiredEmployees
         ];
-        $currentResult=$period ? DB::fetchOne('SELECT r.*,p.period_name FROM evaluation_results r JOIN evaluation_periods p ON p.id=r.period_id WHERE r.umkm_id=? AND r.period_id=?',[$umkmId,(int)$period['id']]) : null;
+        $currentResult=$period ? DB::fetchOne("SELECT r.*,p.period_name FROM evaluation_results r JOIN evaluation_periods p ON p.id=r.period_id WHERE r.status='published' AND r.umkm_id=? AND r.period_id=?",[$umkmId,(int)$period['id']]) : null;
         $currentFactorScores=[];
         if ($currentResult) {
             foreach (DB::fetchAll('SELECT factor_key,factor_score,respondent_count FROM result_factor_scores WHERE result_id=?',[(int)$currentResult['id']]) as $factor) {
@@ -807,6 +882,7 @@ function invitationDecryptCode(?string $encoded): ?string {
             'latest_result'=>$latestResult,
             'factor_scores'=>$factorScores,
 
+            'monthly_periods'=>monthlyEvaluationEnabled(DB::pdo()),
             'current_period'=>$period,
             'current_result'=>$currentResult,
             'current_factor_scores'=>$currentFactorScores,
@@ -818,6 +894,13 @@ function invitationDecryptCode(?string $encoded): ?string {
 
         ],'Data UMKM berhasil diambil.');
 
+    }
+
+    if ($action==='retry_evaluation_email' && $method==='POST') {
+        $u=currentUser(); needOwner($u); $b=apiInput();
+        $r=DB::fetchOne('SELECT id FROM evaluation_results WHERE id=? AND umkm_id=? AND status="published"',[(int)($b['result_id']??0),(int)$u['umkm_id']]);
+        if (!$r) apiOut(false,null,'Hasil resmi tidak ditemukan.',404);
+        apiOut(true,vistraDispatchEvaluation((int)$r['id']),'Status penerimaan gateway; bukan konfirmasi email terkirim.');
     }
 
     if ($action==='my_result' && $method==='GET') {

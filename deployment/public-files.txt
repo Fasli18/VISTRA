@@ -5,6 +5,7 @@ css/auth.css
 css/main.css
 css/vistra-midnight.css
 css/vistra-workspace.css
+css/vistra-studio.css
 js/api-umkm.js
 js/api.js
 js/auth.js
@@ -21,3 +22,8 @@ backend/php/.htaccess
 backend/php/db.php
 backend/php/validator.php
 backend/php/security.php
+backend/php/register_webhook.php
+backend/php/evaluation_webhook.php
+backend/php/invitation_webhook.php
+backend/php/evaluation_calendar.php
+backend/php/pending_reminders.php

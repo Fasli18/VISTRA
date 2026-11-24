@@ -1,0 +1,100 @@
+{
+  "engine": "10.4.28-MariaDB",
+  "database": "vistra_db on isolated instance",
+  "temporary_directory": "/private/tmp/vistra-mysql-stage1-lcxg9qud",
+  "tcp_enabled": false,
+  "php": "8.2.4",
+  "actual_db_php": true,
+  "schema_sha256": "e45bec921e1122ffb348186e73949d1f3e7b8a62ff9962cf6d3db35f604c82f3",
+  "schema_source": "private production backup",
+  "original_database_received_test_writes": false,
+  "checks": [
+    {
+      "scenario": "registration tables use transactional InnoDB",
+      "result": "PASS"
+    },
+    {
+      "scenario": "seed baseline account via real PHP and PDO",
+      "result": "PASS"
+    },
+    {
+      "scenario": "owner registration HTTP 200",
+      "result": "PASS"
+    },
+    {
+      "scenario": "owner UMKM link and evaluation period persisted",
+      "result": "PASS"
+    },
+    {
+      "scenario": "webhook observes account after actual MySQL commit",
+      "result": "PASS"
+    },
+    {
+      "scenario": "webhook payload excludes password token location revenue",
+      "result": "PASS"
+    },
+    {
+      "scenario": "stored password hash verifies",
+      "result": "PASS"
+    },
+    {
+      "scenario": "duplicate email HTTP 409",
+      "result": "PASS"
+    },
+    {
+      "scenario": "duplicate business name HTTP 409",
+      "result": "PASS"
+    },
+    {
+      "scenario": "invalid or oversized data HTTP 422",
+      "result": "PASS"
+    },
+    {
+      "scenario": "employee registration MySQL SELECT FOR UPDATE succeeds",
+      "result": "PASS"
+    },
+    {
+      "scenario": "employee invitation consumed once",
+      "result": "PASS"
+    },
+    {
+      "scenario": "employee invalid invitation HTTP 422",
+      "result": "PASS"
+    },
+    {
+      "scenario": "duplicates invalid input and employee send no owner event",
+      "result": "PASS"
+    },
+    {
+      "scenario": "webhook rejection does not undo committed owner",
+      "result": "PASS"
+    },
+    {
+      "scenario": "forced transaction failure returns HTTP 500",
+      "result": "PASS"
+    },
+    {
+      "scenario": "forced failure rolls back owner and UMKM",
+      "result": "PASS"
+    },
+    {
+      "scenario": "rollback sends no webhook",
+      "result": "PASS"
+    },
+    {
+      "scenario": "baseline rows byte-equivalent after tests",
+      "result": "PASS"
+    },
+    {
+      "scenario": "test target excludes original XAMPP datadir and TCP",
+      "result": "PASS"
+    },
+    {
+      "scenario": "copied API and DB source unchanged",
+      "result": "PASS"
+    }
+  ],
+  "gmail_messages_sent": 0,
+  "baseline_hash_before": "858b74f9b4f4044db74056222307d2e599c41c98303e5f09bc6b5b2fd31d95cd",
+  "baseline_hash_after": "858b74f9b4f4044db74056222307d2e599c41c98303e5f09bc6b5b2fd31d95cd"
+}

@@ -1,0 +1,15 @@
+# Review-only template; do not start alongside the existing n8n container.
+# Recreating the container to change port binding requires a planned local stop.
+# Preserve the existing container under a backup name; do not delete its bind data.
+services:
+  n8n:
+    image: ${N8N_EXISTING_IMAGE:?Use the exact existing image digest}
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - "${N8N_EXISTING_DATA_DIR:?Use the existing bind directory}:/home/node/.n8n"
+    # Supply existing environment variables privately; retain encryption key and OAuth editor URL.
+    env_file:
+      - "${N8N_PRIVATE_ENV_FILE:?Use a private file outside Git}"

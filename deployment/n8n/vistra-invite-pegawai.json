@@ -1,0 +1,109 @@
+{
+  "id": "d627932e-05f6-4cf3-a5b5-4a440e90e3e0",
+  "name": "VISTRA - 3. Undangan Karyawan (Gmail)",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vistra-invite-pegawai",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "09714ac0-57dc-4b09-abd4-f144f952b7fe",
+      "retryOnFail": false,
+      "webhookId": "vistra-invite-pegawai",
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ (() => {\n  const email = $json.body?.email;\n  if (typeof email !== 'string' || !/^[^\\s<>;,]+@[^\\s<>;,@]+\\.[^\\s<>;,@]+$/.test(email)) {\n    throw new Error('Alamat email undangan tidak valid');\n  }\n  return email;\n})() }}",
+        "subject": "={{ \"Undangan bergabung ke tim \" + $json.body.nama_umkm + \" | VISTRA\" }}",
+        "emailType": "html",
+        "message": "={{ (() => {\n  const body = $json.body;\n  const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')\n    .replaceAll('>', '&gt;').replaceAll('\"', '&quot;').replaceAll(\"'\", '&#39;');\n  const expiry = DateTime.fromISO(body.expires_at, {setZone: true});\n  if (!expiry.isValid) throw new Error('Masa berlaku undangan tidak valid');\n  const expiryLabel = expiry.setLocale('id').toFormat(\"d MMMM yyyy, HH.mm 'WIB'\");\n  return `<!doctype html>\n<html lang=\"id\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>\n<body style=\"margin:0;background:#f5f4f0;color:#202126;font-family:Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#f5f4f0\">\n<tr><td align=\"center\" style=\"padding:28px 12px\">\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:600px;background:#fff;border:1px solid #e6e2fa;border-radius:20px\">\n<tr><td style=\"background:#5146d8;border-radius:19px 19px 0 0;padding:26px 24px;color:#fff\">\n<span style=\"display:inline-block;background:#4035ab;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:bold\">VISTRA</span>\n<h1 style=\"margin:12px 0 6px;font-size:25px;line-height:1.2\">Undangan bergabung ke tim</h1>\n<p style=\"margin:0;font-size:14px;color:#f4f1ff\">Evaluasi kesiapan dan kesehatan usaha bersama</p>\n</td></tr>\n<tr><td style=\"padding:24px;font-size:16px;line-height:1.6;overflow-wrap:anywhere\">\n<p style=\"margin:0 0 12px\">Halo,</p>\n<p style=\"margin:0\"><strong>${esc(body.email_pengundang)}</strong> mengundang Anda bergabung sebagai <strong>Karyawan</strong> di <strong>${esc(body.nama_umkm)}</strong>.</p>\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"margin:22px 0;background:#e6e2fa;border:1px dashed #5146d8;border-radius:12px\">\n<tr><td align=\"center\" style=\"padding:18px 12px\">\n<p style=\"margin:0 0 6px;font-size:14px;font-weight:bold\">Kode undangan Anda</p>\n<p style=\"margin:0 0 8px;color:#382cb0;font-family:Consolas,monospace;font-size:23px;font-weight:bold;letter-spacing:1px\">${esc(body.kode_undangan)}</p>\n<p style=\"margin:0;font-size:14px\">Berlaku hingga <strong>${esc(expiryLabel)}</strong></p>\n</td></tr></table>\n<p style=\"margin:0\">Daftar sebagai Karyawan di VISTRA dengan email <strong>${esc(body.email)}</strong> dan kode di atas. Kode hanya dapat digunakan sekali.</p>\n<p style=\"text-align:center;margin:22px 0 0\"><a href=\"${esc(body.registration_url)}\" style=\"display:inline-block;background:#5146d8;color:#fff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 22px;border-radius:10px\">Daftar sebagai Karyawan</a></p>\n</td></tr></table>\n</td></tr></table>\n</body></html>`;\n})() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "494ccdd9-b72d-4063-8bc7-bbab8888fb43",
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: typeof $json.id === 'string' && $json.id.length > 0 && typeof $json.threadId === 'string' && $json.threadId.length > 0 && !$json.error ? 'sent' : 'failed' } }}",
+        "options": {
+          "responseCode": "={{ typeof $json.id === 'string' && $json.id.length > 0 && typeof $json.threadId === 'string' && $json.threadId.length > 0 && !$json.error ? 200 : 502 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "47a825f3-b11a-451a-b1a8-255ce8923df7",
+      "retryOnFail": false,
+      "position": [
+        720,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 12,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {}
+}

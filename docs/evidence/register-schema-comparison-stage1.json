@@ -1,0 +1,33 @@
+{
+  "source_database": "local XAMPP vistra_db",
+  "source_access": "read-only metadata transaction",
+  "tested_database": "isolated MariaDB vistra_db",
+  "source_engine": "10.4.28-MariaDB",
+  "tested_engine": "10.4.28-MariaDB",
+  "sections": {
+    "tables": {
+      "source_items": 5,
+      "tested_items": 5,
+      "equal": true
+    },
+    "columns": {
+      "source_items": 45,
+      "tested_items": 45,
+      "equal": true
+    },
+    "indexes": {
+      "source_items": 32,
+      "tested_items": 32,
+      "equal": true
+    },
+    "foreign_keys": {
+      "source_items": 8,
+      "tested_items": 8,
+      "equal": true
+    }
+  },
+  "source_schema_sha256": "6ddc6192e20d89090266baaa25a8bfb7b747177bbb0442fc2d51f178aa28c2cc",
+  "tested_schema_sha256": "6ddc6192e20d89090266baaa25a8bfb7b747177bbb0442fc2d51f178aa28c2cc",
+  "registration_schema_equivalent": true,
+  "source_metadata_unchanged_on_final_readonly_audit": true
+}

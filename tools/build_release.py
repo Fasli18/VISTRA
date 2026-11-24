@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND_FILES = {
     'backend/.htaccess', 'backend/api.php', 'backend/admin.php',
     'backend/php/.htaccess', 'backend/php/db.php', 'backend/php/validator.php',
-    'backend/php/security.php',
+    'backend/php/security.php', 'backend/php/register_webhook.php', 'backend/php/evaluation_webhook.php',
+    'backend/php/invitation_webhook.php', 'backend/php/evaluation_calendar.php',
+    'backend/php/pending_reminders.php',
 }
 
 

@@ -20,26 +20,20 @@
   }
   function panelHTML() {
     return `
-      <section id="koyo-invitation-panel" style="margin-top:22px;padding:24px;border:1px solid #e9e5f3;border-radius:20px;background:#fff;box-shadow:0 6px 25px #35305204;color:#282c49">
-        <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px">
-          <div style="width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#f1edfc;color:#806bc5;font-size:20px">✉</div>
-          <div><h2 style="margin:0 0 4px;font-size:17px">Manajemen Undangan Pegawai</h2><p style="margin:0;color:#9292a8;font-size:12px">Buat undangan personal untuk satu pegawai.</p></div>
+      <section id="koyo-invitation-panel" class="card">
+        <h2>Undangan karyawan</h2>
+        <p>Kode terikat pada satu alamat email dan hanya bisa digunakan sekali.</p>
+        <div class="invite-fields">
+          <label><span class="field-label">Email karyawan</span><input id="koyoInviteEmail" type="email" maxlength="190" placeholder="nama@usaha.com" autocomplete="email"></label>
+          <label><span class="field-label">Masa berlaku</span><select id="koyoInviteDays"><option value="7">7 hari</option><option value="3">3 hari</option><option value="14">14 hari</option><option value="30">30 hari</option></select></label>
         </div>
-        <p style="font-size:12px;line-height:1.7;color:#77788f;margin:14px 0">Setiap kode terikat pada satu alamat email dan hanya dapat digunakan satu kali. Pastikan email penerima benar.</p>
-        <div style="display:grid;grid-template-columns:minmax(220px,2fr) minmax(130px,1fr);gap:12px">
-          <label style="font-size:12px;color:#686981">Email pegawai
-            <input id="koyoInviteEmail" type="email" maxlength="190" placeholder="pegawai@email.com" autocomplete="email" style="display:block;box-sizing:border-box;width:100%;margin-top:7px;padding:12px;border:1px solid #e5e2ef;border-radius:10px;background:#fff;color:#34334d">
-          </label>
-          <label style="font-size:12px;color:#686981">Masa berlaku
-            <select id="koyoInviteDays" style="display:block;box-sizing:border-box;width:100%;margin-top:7px;padding:12px;border:1px solid #e5e2ef;border-radius:10px;background:#fff;color:#34334d"><option value="7">7 hari</option><option value="3">3 hari</option><option value="14">14 hari</option><option value="30">30 hari</option></select>
-          </label>
+        <button id="koyoCreateInvite" class="btn-primary" type="button">Buat undangan</button>
+        <div id="koyoInviteResult" aria-live="polite"></div>
+        <div class="invite-history-heading">
+          <h3 id="koyoInviteHistoryTitle">Riwayat undangan</h3>
+          <button id="koyoRefreshInvites" class="btn-secondary" type="button">Muat ulang</button>
         </div>
-        <button id="koyoCreateInvite" type="button" style="margin-top:14px;padding:12px 18px;border:0;border-radius:10px;background:#6d59c8;color:#fff;font-weight:700;cursor:pointer">Buat Undangan</button>
-        <div id="koyoInviteResult" aria-live="polite" style="margin-top:14px"></div>
-        <div style="margin-top:24px;border-top:1px solid #eeeaf6;padding-top:18px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 id="koyoInviteHistoryTitle" style="margin:0;font-size:15px">Riwayat Undangan</h3><button id="koyoRefreshInvites" type="button" style="padding:8px 12px;border:1px solid #e5e2ef;border-radius:9px;background:#fff;color:#5e50a0;cursor:pointer">Muat ulang</button></div>
-          <div id="koyoInviteHistory" style="margin-top:12px;color:#85859a;font-size:12px">Memuat riwayat undangan...</div>
-        </div>
+        <div id="koyoInviteHistory">Memuat riwayat undangan…</div>
       </section>`;
   }
   async function loadHistory(panel) {
@@ -50,10 +44,10 @@
       if (!r?.ok) throw new Error(r?.message || 'Riwayat undangan gagal dimuat.');
       const rows = r.data || [];
       if (!rows.length) { host.textContent = 'Belum ada undangan yang dibuat.'; return; }
-      host.innerHTML = `<p class="v-invite-scroll-hint" id="koyoInviteHistoryHint"><span aria-hidden="true">↔</span> Geser tabel ke samping bila diperlukan untuk melihat semua kolom dan aksi.</p><div class="v-invite-table-scroll" role="region" aria-labelledby="koyoInviteHistoryTitle" aria-describedby="koyoInviteHistoryHint" tabindex="0"><table class="v-invite-table" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#85859a"><th style="padding:10px 8px">Email pegawai</th><th style="padding:10px 8px">Status</th><th style="padding:10px 8px">Berlaku sampai</th><th style="padding:10px 8px">Aksi</th></tr></thead><tbody>${rows.map(row => {
+      host.innerHTML = `<p class="v-invite-scroll-hint" id="koyoInviteHistoryHint"><span aria-hidden="true">↔</span> Geser tabel ke samping bila diperlukan untuk melihat semua kolom dan aksi.</p><div class="v-invite-table-scroll" role="region" aria-labelledby="koyoInviteHistoryTitle" aria-describedby="koyoInviteHistoryHint" tabindex="0"><table class="v-invite-table" ><thead><tr><th>Email karyawan</th><th>Status</th><th>Berlaku sampai</th><th>Aksi</th></tr></thead><tbody>${rows.map(row => {
         const canRevoke = row.invitation_status === 'pending';
         const expiry = row.expires_at ? new Date(String(row.expires_at).replace(' ','T')).toLocaleString('id-ID') : '-';
-        return `<tr style="border-top:1px solid #f0edf6"><td style="padding:11px 8px;color:#393650">${esc(row.invited_email)}</td><td style="padding:11px 8px">${esc(statusLabel(row.invitation_status))}</td><td style="padding:11px 8px">${esc(expiry)}</td><td style="padding:11px 8px;white-space:nowrap"><div class="v-invite-actions"><button type="button" data-reveal="${Number(row.id)}" style="padding:6px 9px;border:1px solid #d8d1ef;border-radius:8px;background:#f8f6ff;color:#5e50a0;cursor:pointer;margin-right:5px">Lihat Kode</button>${canRevoke ? `<button type="button" data-revoke="${Number(row.id)}" style="padding:6px 9px;border:1px solid #f0cbd2;border-radius:8px;background:#fff7f8;color:#b34d62;cursor:pointer">Cabut</button>` : ''}</div></td></tr>`;
+        return `<tr><td>${esc(row.invited_email)}</td><td><span class="v-status v-status--${({pending:'info',used:'success',expired:'warning',revoked:'neutral'})[row.invitation_status] || 'neutral'}">${esc(statusLabel(row.invitation_status))}</span></td><td>${esc(expiry)}</td><td><div class="v-invite-actions"><button type="button" data-reveal="${Number(row.id)}" class="btn-secondary">Lihat kode</button>${canRevoke ? `<button type="button" data-revoke="${Number(row.id)}" class="btn-danger">Cabut</button>` : ''}</div></td></tr>`;
       }).join('')}</tbody></table></div>`;
 
       host.querySelectorAll('[data-reveal]').forEach(btn => btn.addEventListener('click', async () => {
@@ -66,7 +60,7 @@
           let codeBox = row.nextElementSibling;
           if (!codeBox || !codeBox.dataset.invitationCodeRow) {
             codeBox = document.createElement('tr'); codeBox.dataset.invitationCodeRow = '1';
-            codeBox.innerHTML = `<td colspan="4" style="padding:12px 8px;background:#f8f6ff;border-top:1px solid #e5def7"><div class="v-invite-code-content"><strong style="font-size:17px;letter-spacing:2px;color:#4f428e">${esc(code)}</strong><button type="button" data-copy-revealed style="margin-left:10px;padding:6px 9px;border:1px solid #d8d1ef;border-radius:8px;background:#fff;color:#5e50a0;cursor:pointer">Salin Kode</button></div></td>`;
+            codeBox.innerHTML = `<td colspan="4" class="invite-code-cell"><div class="v-invite-code-content"><strong>${esc(code)}</strong><button type="button" data-copy-revealed class="btn-secondary">Salin kode</button></div></td>`;
             row.after(codeBox);
           } else {
             codeBox.querySelector('strong').textContent = code;
@@ -101,18 +95,23 @@
       const emailInput = panel.querySelector('#koyoInviteEmail');
       const email = emailInput.value.trim().toLowerCase();
       const resultHost = panel.querySelector('#koyoInviteResult');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { resultHost.innerHTML = '<p style="color:#b34d62">Masukkan email pegawai yang valid.</p>'; emailInput.focus(); return; }
-      const button = panel.querySelector('#koyoCreateInvite'); button.disabled = true; button.textContent = 'Membuat undangan...'; resultHost.innerHTML = '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { resultHost.innerHTML = '<p class="text-danger">Masukkan email karyawan yang valid.</p>'; emailInput.focus(); return; }
+      const button = panel.querySelector('#koyoCreateInvite'); button.disabled = true; button.textContent = 'Memproses undangan...'; resultHost.innerHTML = '';
       try {
         const r = await call('create_invitation','POST',{invited_email:email,valid_days:Number(panel.querySelector('#koyoInviteDays').value)});
         if (!r?.ok || !r?.data?.invitation_code) throw new Error(r?.message || 'Undangan gagal dibuat.');
         const code = String(r.data.invitation_code);
-        resultHost.innerHTML = `<div style="padding:16px;border:1px solid #dcd5f4;border-radius:12px;background:#f8f6ff"><div style="font-size:11px;color:#8276a5;margin-bottom:8px">KODE UNTUK ${esc(email).toUpperCase()}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong style="font-size:24px;letter-spacing:2px;color:#4f428e">${esc(code)}</strong><button id="koyoCopyInvite" type="button" style="padding:9px 12px;border:1px solid #d8d1ef;border-radius:9px;background:#fff;color:#5e50a0;font-weight:700;cursor:pointer">Salin Kode</button></div><p style="margin:10px 0 0;color:#77748d;font-size:11px">Berlaku ${Number(r.data.expires_in_days)} hari. Hanya dapat digunakan satu kali oleh email penerima.</p><p style="margin:6px 0 0;color:#a15d65;font-size:11px">Kode dapat dibuka kembali melalui Riwayat Undangan. Kode yang sudah digunakan, dicabut, atau kedaluwarsa tetap tidak dapat dipakai untuk registrasi.</p></div>`;
+        const deliveryMessage = ({
+          sent: 'Email undangan berhasil dikirim.',
+          failed: 'Email undangan gagal dikirim. Anda dapat menyalin kode untuk dibagikan.',
+          unconfirmed: 'Pengiriman email belum dapat dikonfirmasi. Anda dapat menyalin kode untuk dibagikan.'
+        })[r.data.email_delivery];
+        resultHost.innerHTML = `<div class="invite-code"><div>Kode untuk ${esc(email)}</div><div><strong>${esc(code)}</strong><button id="koyoCopyInvite" type="button" class="btn-secondary">Salin kode</button></div><p>Berlaku ${Number(r.data.expires_in_days)} hari. Hanya dapat digunakan satu kali oleh email penerima.</p>${deliveryMessage ? `<p>${esc(deliveryMessage)}</p>` : ''}<p>Kode dapat dibuka kembali melalui Riwayat Undangan. Kode yang sudah digunakan, dicabut, atau kedaluwarsa tetap tidak dapat dipakai untuk registrasi.</p></div>`;
         panel.querySelector('#koyoCopyInvite').addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); panel.querySelector('#koyoCopyInvite').textContent='Tersalin'; } catch (_) { prompt('Salin kode undangan:',code); } });
         emailInput.value = '';
         await loadHistory(panel);
-      } catch (e) { resultHost.innerHTML = `<p style="margin:0;color:#b34d62;font-size:12px">${esc(e.message || e)}</p>`; }
-      finally { button.disabled = false; button.textContent = 'Buat Undangan'; }
+      } catch (e) { resultHost.innerHTML = `<p class="text-danger">${esc(e.message || e)}</p>`; }
+      finally { button.disabled = false; button.textContent = 'Buat undangan'; }
     });
     panel.querySelector('#koyoRefreshInvites').addEventListener('click', () => loadHistory(panel));
     loadHistory(panel);

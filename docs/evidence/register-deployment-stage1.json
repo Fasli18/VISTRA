@@ -1,0 +1,9 @@
+{
+  "runtime_files": 23,
+  "source_validation": "PASS in isolated indexed snapshot",
+  "release_validation": "PASS",
+  "webhook_secret_scanner_negative_case": "PASS",
+  "original_git_index_modified": false,
+  "upload_performed": false,
+  "review_directory": "/private/tmp/vistra-deploy-final-0b0mo7tm"
+}

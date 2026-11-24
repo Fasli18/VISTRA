@@ -26,3 +26,8 @@ define('PAGE_LIMIT_MAX', 100);
 // Gunakan string kosong bila n8n dinonaktifkan; fallback PHP tetap tersedia.
 // Contoh ini tidak mengaktifkan autentikasi webhook baru.
 define('N8N_WEBHOOK_URL', '');
+
+// Welcome email: separate from the prediction webhook. Disabled until OAuth and tests pass.
+define('VISTRA_REGISTER_WEBHOOK_ENABLED', false);
+define('VISTRA_REGISTER_WEBHOOK_URL', ''); // https://<approved-host>/webhook/vistra-register
+define('VISTRA_REGISTER_WEBHOOK_SECRET', ''); // >=32 random characters, same as gateway inbound key

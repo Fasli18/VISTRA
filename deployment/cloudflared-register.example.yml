@@ -1,0 +1,9 @@
+# Design only: do not start before owner approves internet exposure.
+# Named tunnel, existing domain controlled by owner; credentials stay outside Git.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /absolute/private/path/tunnel-credentials.json
+ingress:
+  - hostname: REPLACE_WITH_APPROVED_WEBHOOK_HOSTNAME
+    path: ^/webhook/vistra-register$
+    service: http://127.0.0.1:8790
+  - service: http_status:404
