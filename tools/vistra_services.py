@@ -346,7 +346,8 @@ class Supervisor:
         public=urlsplit(self.config['tunnel'].get('public_base_url',''))
         hosts=re.findall(r'^\s*-?\s*hostname:\s*([\w.-]+)\s*$',text,re.M)
         paths=re.findall(r'^\s*path:\s*(.*?)\s*$',text,re.M)
-        if hosts!=[public.hostname] or paths!=['^/webhook/vistra-register$']:
+        allowed_paths = ('^/webhook/vistra-register$', '^/webhook/(vistra-register|vistra-invite-pegawai)$')
+        if hosts!=[public.hostname] or len(paths)!=1 or paths[0] not in allowed_paths:
             raise SafeError('Hostname/path named tunnel tidak sesuai konfigurasi yang dibatasi.')
     def prepare_hosting(self,url):
         from vistra_host_url import prepare_update

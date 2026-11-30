@@ -108,7 +108,7 @@ def main():
     sql("CREATE USER '%s'@'localhost' IDENTIFIED BY '%s'; GRANT SELECT,INSERT,UPDATE,DELETE ON vistra_db.* TO '%s'@'localhost'" % (username,password,username))
     root = directory/'http-root'
     root.mkdir(exist_ok=False)
-    files=['backend/api.php','backend/php/db.php','backend/php/security.php','backend/php/validator.php','backend/php/register_webhook.php','backend/php/evaluation_webhook.php','backend/php/invitation_webhook.php']
+    files=['backend/api.php','backend/php/db.php','backend/php/security.php','backend/php/validator.php','backend/php/register_webhook.php','backend/php/evaluation_webhook.php','backend/php/invitation_webhook.php','backend/php/evaluation_calendar.php','backend/php/pending_reminders.php']
     for name in files:
         target=root/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,target)
     key = secrets.token_hex(32)

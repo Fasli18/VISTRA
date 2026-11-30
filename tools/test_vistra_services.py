@@ -301,6 +301,23 @@ class URLUpdateTests(unittest.TestCase):
         with self.assertRaises(services.SafeError):self.apply()
         self.assertEqual(self.ftp.writes,[])
         with self.assertRaises(ValueError):urls.replacement(self.old,'https://new.trycloudflare.com/webhook/vistra-register','wrong-key')
+    def test_production_invitation_url_rolls_forward_with_registration(self):
+        registration_url=host.DOMAIN+'/#daftar-karyawan'
+        invite_key='synthetic-invitation-key-for-tests'
+        self.cfg.write_text(json.dumps({'inbound_key':self.secret,'invitation_enabled':True,
+            'invitation_registration_url':registration_url,'invitation_inbound_key':invite_key}))
+        helper=self.root/urls.INVITATION_HELPER
+        helper.write_bytes(b'synthetic production invitation helper')
+        self.ftp.files[urls.INVITATION_HELPER]=helper.read_bytes()
+        previous=("<?php return ['enabled'=>true,'gateway_url'=>'https://old.trycloudflare.com"
+            +urls.INVITATION_ROUTE+"','secret'=>'"+invite_key+"','registration_url'=>'"+registration_url+"'];").encode()
+        self.ftp.files[urls.INVITATION_TARGET]=previous
+        helper.write_bytes(b'changed but not deployed')
+        with self.assertRaises(services.SafeError):self.apply()
+        self.assertEqual(self.ftp.writes,[])
+        helper.write_bytes(self.ftp.files[urls.INVITATION_HELPER])
+        self.assertTrue(self.apply()['updated'])
+        self.assertEqual(self.ftp.files[urls.INVITATION_TARGET],previous.replace(b'old.trycloudflare.com',b'new.trycloudflare.com'))
     def test_failed_verification_rolls_back_only_url_settings(self):
         original=host.atomic_put;calls=[]
         def fail_once(ftp,name,data):

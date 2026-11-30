@@ -50,7 +50,7 @@ def read(f,name,optional=False):
 
 
 def atomic_put(f,name,data):
-    if name not in FILES + ['backend/php/evaluation_webhook.php','backend/php/evaluation_webhook.local.php']:raise ValueError('Refusing an unapproved runtime path')
+    if name not in FILES + ['backend/php/evaluation_webhook.php','backend/php/evaluation_webhook.local.php','backend/php/invitation_webhook.local.php']:raise ValueError('Refusing an unapproved runtime path')
     staging='backend/php/.vistra-stage-'+secrets.token_hex(12)+'.php'
     f.storbinary('STOR /htdocs/'+staging,BytesIO(data))
     if sha(read(f,staging))!=sha(data):raise ValueError('Staging checksum mismatch')

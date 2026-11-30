@@ -4,6 +4,6 @@ tunnel: REPLACE_WITH_TUNNEL_UUID
 credentials-file: /absolute/private/path/tunnel-credentials.json
 ingress:
   - hostname: REPLACE_WITH_APPROVED_WEBHOOK_HOSTNAME
-    path: ^/webhook/vistra-register$
+    path: ^/webhook/(vistra-register|vistra-invite-pegawai)$
     service: http://127.0.0.1:8790
   - service: http_status:404

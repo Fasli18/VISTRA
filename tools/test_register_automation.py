@@ -153,7 +153,7 @@ for(const reply of ['',null,'kata '.repeat(221)]){let rejected=false;try{formatR
 
     def test_real_php_registration_commit_rollback_and_webhook_failure(self):
         # SQLite DB adapter isolates API control flow. This does not certify MySQL compatibility.
-        for path in ['backend/api.php','backend/php/security.php','backend/php/validator.php','backend/php/register_webhook.php','backend/php/evaluation_webhook.php','backend/php/invitation_webhook.php']:
+        for path in ['backend/api.php','backend/php/security.php','backend/php/validator.php','backend/php/register_webhook.php','backend/php/evaluation_webhook.php','backend/php/invitation_webhook.php','backend/php/evaluation_calendar.php','backend/php/pending_reminders.php']:
             target = self.root/path
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(ROOT/path,target)
