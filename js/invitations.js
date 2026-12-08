@@ -18,6 +18,7 @@
   function statusLabel(status) {
     return ({pending:'Menunggu',used:'Sudah digunakan',expired:'Kedaluwarsa',revoked:'Dicabut'})[status] || status;
   }
+  const historyRequests = new WeakMap();
   function panelHTML() {
     return `
       <section id="koyo-invitation-panel" class="card">
@@ -38,11 +39,15 @@
   }
   async function loadHistory(panel) {
     const host = panel.querySelector('#koyoInviteHistory');
+    const request = {};
+    historyRequests.set(panel,request);
     host.textContent = 'Memuat riwayat undangan...';
     try {
       const r = await call('my_invitations');
+      if (!panel.isConnected || historyRequests.get(panel) !== request) return;
       if (!r?.ok) throw new Error(r?.message || 'Riwayat undangan gagal dimuat.');
       const rows = r.data || [];
+      window.VistraLiving?.invitations(panel.closest('#umkm-summary-content'),rows);
       if (!rows.length) { host.textContent = 'Belum ada undangan yang dibuat.'; return; }
       host.innerHTML = `<p class="v-invite-scroll-hint" id="koyoInviteHistoryHint"><span aria-hidden="true">↔</span> Geser tabel ke samping bila diperlukan untuk melihat semua kolom dan aksi.</p><div class="v-invite-table-scroll" role="region" aria-labelledby="koyoInviteHistoryTitle" aria-describedby="koyoInviteHistoryHint" tabindex="0"><table class="v-invite-table" ><thead><tr><th>Email karyawan</th><th>Status</th><th>Berlaku sampai</th><th>Aksi</th></tr></thead><tbody>${rows.map(row => {
         const canRevoke = row.invitation_status === 'pending';
@@ -82,7 +87,9 @@
           await loadHistory(panel);
         } catch (e) { alert(e.message || 'Gagal mencabut undangan.'); btn.disabled = false; }
       }));
-    } catch (e) { host.textContent = e.message || 'Riwayat undangan gagal dimuat.'; }
+    } catch (e) {
+      if (historyRequests.get(panel) === request) host.textContent = e.message || 'Riwayat undangan gagal dimuat.';
+    }
   }
   function mount() {
     const user = readUser();

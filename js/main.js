@@ -93,7 +93,8 @@ function closeSidebar() {
 }
 
 function navigate(page) {
-  document.getElementById('toast')?.classList.remove('show');
+  const toast = document.getElementById('toast');
+  if (!toast?.querySelector('.living-registration-mark')) toast?.classList.remove('show');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('#sidebar [data-page],.topbar-actions [data-page]').forEach(item => {
     const active = item.dataset.page === page;
@@ -184,6 +185,7 @@ function updateUserDisplay() {
 // ═══════════════════════════════════════════════════════════════
 
 let isFetchingUmkm = false;
+let livingHomeData = null;
 
 async function loadUmkmData() {
   if (AppState.loadingPromise) return AppState.loadingPromise;
@@ -208,6 +210,7 @@ async function loadUmkmData() {
 
         const data = response.data;
         const umkm = data.umkm || {};
+        livingHomeData = {user,data};
 
         // Gunakan hasil gabungan Owner + Employee, bukan submission Owner saja.
         // owner_submission hanya dipakai sebagai fallback kompatibilitas data lama.
@@ -301,6 +304,7 @@ async function loadUmkmData() {
 
       AppState.loadError = null;
     } catch (error) {
+      livingHomeData = null;
       AppState.umkmData = [];
       AppState.loadError = error.message || 'Terjadi kesalahan saat memuat data.';
       showToast(AppState.loadError, 'error');
@@ -449,6 +453,7 @@ async function loadLeaderboardData() {
           nama: row.umkm_name || 'UMKM',
           lokasi: row.lokasi || '-',
           sektor: row.sektor || '-',
+          logo: row.logo_url || null,
           omzet: 'Tidak dipublikasikan',
           skor: score == null ? null : score * 20,
           score_on_5: score,
@@ -631,7 +636,7 @@ function renderUmkmInsights(sourceData) {
                 ${safe(rec.label)} · Skor ${scoreText}
               </div>
               <p class="recommend-focus">${safe(rec.focus)}</p>
-              <details class="recommend-detail">
+              <details class="recommend-detail" data-recommendation-note="${safe(rec.focus)}">
                 <summary >Lihat langkah perbaikan</summary>
                 <ol style="padding-left:18px;margin:8px 0">${actionItems}</ol>
                 <div class="recommend-indicator">
@@ -697,7 +702,7 @@ function renderUmkmTable() {
       return `<tr${u.isMine ? ' class="is-mine"' : ''}>
         <td class="umkm-rank">${u.peringkat || '—'}</td>
         <td class="umkm-name" data-id="${koyoEscape(u.id)}">
-          <div class="umkm-business-meta"><b>${koyoEscape(u.nama)}</b>${u.isMine ? '<span class="cmp-tag-mine">UMKM Anda</span>' : ''}</div>
+          <div class="umkm-business-meta"><span class="living-directory-avatar" aria-hidden="true"></span><b>${koyoEscape(u.nama)}</b>${u.isMine ? '<span class="cmp-tag-mine">UMKM Anda</span>' : ''}</div>
         </td>
         <td>${koyoEscape(u.lokasi)}</td>
         <td><span class="sector-badge ${sektorClass}">${koyoEscape(u.sektor)}</span></td>
@@ -728,7 +733,11 @@ function renderUmkmTable() {
   const pInfo = document.getElementById('paginationInfo');
   if (pInfo) pInfo.textContent = total ? `${start + 1}–${Math.min(start + pageSize,total)} dari ${total} UMKM` : '0 UMKM';
 
-  // Render pagination buttons
+  const avatarSlots = tbody.querySelectorAll('.living-directory-avatar');
+  slice.forEach((entry,index) => {
+    const business = entry.isMine && livingHomeData?.user === AppState.currentUser ? livingHomeData.data?.umkm : null;
+    window.VistraLiving?.avatar(avatarSlots[index],entry.nama,entry.sektor,business?.logo_url || entry.logo);
+  });
   renderPaginationBtns(page, totalPages);
 
   // Update stats
@@ -894,6 +903,8 @@ async function loadDashboardData() {
 }
 
 function applyDynamicData() {
+  const user = AppState.currentUser;
+  window.VistraLiving?.home(livingHomeData && livingHomeData.user === user ? livingHomeData.data : null,user);
   const data = AppState.umkmData || [];
   const umkm = data[0] || null;
   const validRows = data.filter(u => u.skor !== null && Number.isFinite(u.skor));
@@ -1079,6 +1090,7 @@ function applyDynamicData() {
 
   renderUmkmTable();
   renderDatabaseAnalytics();
+  window.VistraLiving?.place();
 }
 
 function formatHomeDate(value) {
@@ -1389,6 +1401,7 @@ async function renderUmkmSummary() {
           <p>${summaryEscape(completionLabel)}</p>
           <p>${activeEmployees.length} dari ${employees.length} akun karyawan aktif.</p>
         </section>
+        ${['owner','employee'].includes(AppState.currentUser?.role) ? '<div class="poki-slot poki-result-slot" data-poki-result></div>' : ''}
       </div>
       <section class="card v3-summary-factors">
         <h2>Skor per faktor</h2>
@@ -1410,6 +1423,7 @@ async function renderUmkmSummary() {
           <tbody>${periodRows || `<tr><td colspan="${canManagePeriods ? 5 : 4}">Belum ada riwayat evaluasi.</td></tr>`}</tbody>
         </table></div>
       </section>`;
+    window.VistraLiving?.summary(box,d);
     document.getElementById('summary-create-period-form')?.addEventListener('submit', createEvaluationPeriodFromSummary);
   } catch (error) {
     box.innerHTML = `<div class="card" style="padding:22px"><h2 class="text-danger">Ringkasan gagal dimuat</h2><div>${summaryEscape(error.message)}</div><button class="btn-primary" style="margin-top:14px" onclick="renderUmkmSummary()">Coba lagi</button></div>`;
@@ -1861,6 +1875,7 @@ let _toastTimer;
 function showToast(msg, type='') {
   const t = document.getElementById('toast');
   if (!t) return;
+  t.querySelector('.living-registration-mark')?.remove();
   document.getElementById('toastMsg').textContent = msg;
   t.className = 'show ' + type;
   clearTimeout(_toastTimer);
@@ -2207,10 +2222,15 @@ function selectHistogramRange(button) {
   const index = button.dataset.histogramRange;
   page.dataset.histogramRange = index;
   page.querySelectorAll('[data-histogram-range][aria-pressed]').forEach(item => {
-    item.setAttribute('aria-pressed',String(item === button));
+    item.setAttribute('aria-pressed',String(item.dataset.histogramRange === index));
   });
-  document.getElementById('histogram-reading').textContent = `${button.textContent} poin, ${button.dataset.count} UMKM.`;
-  if (typeof Chart !== 'undefined') Chart.getChart('koyo-histogram')?.update('none');
+  const label = button.dataset.rangeLabel || button.textContent;
+  const message = `Rentang ${label} poin memuat ${button.dataset.count} UMKM.`;
+  const reading = document.getElementById('histogram-reading');
+  reading.textContent = message;
+  window.VistraLiving?.chartReading(reading);
+  window.VistraLiving?.explain(message);
+  if (typeof Chart !== 'undefined') Chart.getChart('koyo-histogram')?.update(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : undefined);
 }
 
 function renderDatabaseAnalytics(){
@@ -2229,6 +2249,9 @@ function renderDatabaseAnalytics(){
   const histogramOpen = typeof Chart === 'undefined' || page.querySelector('.chart-details')?.open;
   const histogramValues = hasHistogram ? '<details class="chart-details"'+(histogramOpen?' open':'')+'><summary>Lihat dan pilih rentang skor</summary><table><thead><tr><th>Rentang skor</th><th class="numeric">Jumlah UMKM</th></tr></thead><tbody>'+
     labels.map((label,i)=>`<tr><td><button type="button" class="histogram-range" data-histogram-range="${i}" data-count="${st.bins[i]}" aria-pressed="false" onclick="selectHistogramRange(this)">${label}</button></td><td class="numeric">${st.bins[i]}</td></tr>`).join('')+'</tbody></table></details>' : '';
+  const peak = Math.max(1,...st.bins);
+  const histogramControls = hasHistogram ? '<div class="vistra-histogram-explorer" role="group" aria-label="Jelajahi rentang skor">' + labels.map((label,i) =>
+    `<button type="button" aria-pressed="false" aria-label="${label}, ${st.bins[i]} UMKM" data-histogram-range="${i}" data-count="${st.bins[i]}" data-range-label="${label}" style="--bin:${st.bins[i]/peak}" onclick="selectHistogramRange(this)"><i aria-hidden="true"></i><span>${label}</span></button>`).join('') + '</div>' : '';
   const scorePct=st.scores.length?Math.round(st.scores.filter(v=>v>=4.5).length/st.scores.length*100):null;
   const insight=distributionInsight(st);
   const q=(label,value)=>'<div class="dist-quartile"><span>'+label+'</span><b>'+fmt(value)+'</b></div>';
@@ -2246,7 +2269,7 @@ function renderDatabaseAnalytics(){
    '<div class="dist-main-grid">'+
     '<section class="dist-panel dist-chart-panel"><div class="dist-panel-head"><div><h3>Sebaran skor kesehatan</h3><p>Jumlah UMKM pada setiap interval skor</p></div></div>'+
     (hasHistogram && typeof Chart !== 'undefined' ? '<div class="plot plot-histogram"><canvas id="koyo-histogram" role="img" aria-label="Jumlah UMKM per rentang skor 0 sampai 5" aria-describedby="histogram-reading"></canvas></div>' : hasHistogram ? '' : '<p class="plot-empty">Histogram tersedia setelah ada skor evaluasi.</p>')+
-    (hasHistogram ? '<p class="histogram-reading" id="histogram-reading" role="status">Pilih rentang untuk membaca jumlah UMKM.</p>' : '')+histogramValues+'<div class="dist-chart-foot"><span>Interval 0,5 poin</span><span>Skor 5,0 termasuk interval terakhir</span></div></section>'+
+    (hasHistogram ? '<p class="histogram-reading" id="histogram-reading" role="status">Pilih rentang untuk membaca jumlah UMKM.</p>' : '')+histogramControls+histogramValues+'<div class="dist-chart-foot"><span>Interval 0,5 poin</span><span>Skor 5,0 termasuk interval terakhir</span></div></section>'+
     '<section class="dist-panel dist-insight-panel"><div class="dist-panel-head"><div><h3>Ringkasan distribusi</h3></div></div><div class="dist-insight-copy">'+koyoEscape(insight)+'</div><div class="dist-highlight"><span>Proporsi skor ≥ 4,5</span><b>'+(scorePct==null?'—':scorePct+'%')+'</b></div><h4>Bagan kotak (box plot)</h4>'+distributionBoxPlot(st)+'<div class="dist-quartiles">'+q('Q1',st.q1)+q('Median (Q2)',st.median)+q('Q3',st.q3)+q('IQR',st.iqr)+'</div><p class="dist-method">Pencilan berada di bawah Q1 − 1,5 × IQR atau di atas Q3 + 1,5 × IQR. Sampel kecil perlu ditafsirkan dengan hati-hati.</p></section>'+
    '</div></div>'+
    '<section class="dist-panel dist-outlier-panel"><div class="dist-panel-head"><div><h3>Pencilan skor</h3><p>UMKM yang berada di luar batas distribusi IQR</p></div><span class="dist-outlier-count">'+st.outliers.length+' data</span></div><div class="dist-table-wrap" role="region" aria-label="Tabel pencilan skor" tabindex="0"><table class="dist-table"><thead><tr><th>Nama UMKM</th><th>Skor</th><th>Keterangan</th></tr></thead><tbody>'+outlierRows+'</tbody></table></div></section>';
@@ -2258,6 +2281,7 @@ function renderDatabaseAnalytics(){
     scales:{x:{beginAtZero:true,ticks:{precision:0},grid:{color:'#E6E3DC'},border:{display:false},title:{display:true,text:'Jumlah UMKM',color:'#555660',font:{size:13}}},
     y:{grid:{display:false},border:{display:false},ticks:{autoSkip:false,font:{size:12}}}},
     layout:{padding:{right:10}}});
+  window.VistraLiving?.place();
   selectHistogramRange(page.querySelector(`button[data-histogram-range="${page.dataset.histogramRange}"]`));
 
  }else{
@@ -2298,6 +2322,9 @@ function renderDatabaseAnalytics(){
     peer:factorMean(key)
   })).map(row=>({...row,gap:(row.mine!=null&&row.peer!=null)?row.mine-row.peer:null}));
   const availableFactorRows=factorRows.filter(r=>r.mine!=null||r.peer!=null);
+  const compareFactors = availableFactorRows.length ? '<div class="vistra-compare-factors" role="group" aria-label="Jelajahi selisih faktor">' +
+    availableFactorRows.map(row => `<button type="button" aria-pressed="false" data-compare-key="${row.key}">${koyoEscape(row.name)}</button>`).join('') +
+    '</div><div class="vistra-compare-reading" aria-live="polite"></div>' : '';
   const factorTable = availableFactorRows.length ? '<details class="chart-details"><summary>Lihat nilai per faktor</summary><table><thead><tr><th>Faktor</th><th class="numeric">UMKM Anda</th><th class="numeric">Pembanding</th></tr></thead><tbody>'+factorRows.map(row=>'<tr><td>'+koyoEscape(row.name)+'</td><td class="numeric">'+fmt(row.mine)+'</td><td class="numeric">'+fmt(row.peer)+'</td></tr>').join('')+'</tbody></table></details>' : '';
   const strongest=availableFactorRows.filter(r=>r.mine!=null).sort((a,b)=>b.mine-a.mine)[0]||null;
   const leading=availableFactorRows.filter(r=>r.gap!=null&&r.gap>=0).sort((a,b)=>b.gap-a.gap)[0]||null;
@@ -2362,7 +2389,7 @@ function renderDatabaseAnalytics(){
     '<section class="cmp-benchmark-panel"><div class="cmp-bench-head"><div><h3>Konteks pembanding</h3></div></div><ul class="cmp-insight-list">'+insightItems+'</ul></section>'+
    '</div>'+
    '<div class="cmp-double-grid bento-grid">'+
-    '<section class="cmp-panel cmp-factor-panel"><div class="cmp-panel-head"><div><h3>Perbandingan enam faktor kesehatan</h3><p>Garis utuh menandai UMKM Anda. Garis putus-putus menandai rata-rata pembanding.</p></div></div><div class="plot plot-radar">'+(availableFactorRows.length && typeof Chart !== 'undefined'?'<canvas id="koyo-benchmark-radar" role="img" aria-label="Perbandingan skor enam faktor pada skala 0 sampai 5"></canvas>':availableFactorRows.length?'<p class="plot-empty">Buka rincian untuk membaca skor setiap faktor.</p>':'<p class="plot-empty">Skor faktor belum tersedia.</p>')+'</div>'+factorTable+factorNote+'</section>'+
+    '<section class="cmp-panel cmp-factor-panel"><div class="cmp-panel-head"><div><h3>Perbandingan enam faktor kesehatan</h3><p>Garis utuh menandai UMKM Anda. Garis putus-putus menandai rata-rata pembanding.</p></div></div><div class="plot plot-radar">'+(availableFactorRows.length && typeof Chart !== 'undefined'?'<canvas id="koyo-benchmark-radar" role="img" aria-label="Perbandingan skor enam faktor pada skala 0 sampai 5"></canvas>':availableFactorRows.length?'<p class="plot-empty">Buka rincian untuk membaca skor setiap faktor.</p>':'<p class="plot-empty">Skor faktor belum tersedia.</p>')+'</div>'+compareFactors+factorTable+factorNote+'</section>'+
     '<section class="cmp-benchmark-panel"><div class="cmp-bench-head"><div><h3>Arah tindak lanjut</h3></div></div><div class="cmp-factor-cards"><div class="cmp-factor-card good"><h4>Keunggulan untuk dipertahankan</h4><p>'+leadText+'</p></div><div class="cmp-factor-card warn"><h4>Fokus pengembangan</h4><p>'+focusText+'</p></div></div></section>'+
    '</div>'+
     '<section class="cmp-panel cmp-ranking"><div class="cmp-panel-head"><div><h3>Peringkat UMKM</h3><p>Posisi lima teratas pada data tervalidasi. Jika UMKM Anda di luar lima besar, tetap ditampilkan sebagai pembanding.</p></div><span class="cmp-count">'+sortedAll.length+' UMKM</span></div><div class="cmp-rank-list">'+rankRowsHtml+'</div><div class="cmp-extremes"><div><small>Skor tertinggi</small><b>'+(sortedAll.length>0&&topPerformer?koyoEscape(topPerformer.nama):'Belum ada data tervalidasi')+'</b></div><div><small>Dasar pembanding</small><b>'+koyoEscape(benchmarkLabel)+'</b></div></div></section>';
@@ -2377,6 +2404,31 @@ function renderDatabaseAnalytics(){
    scales:{r:{beginAtZero:true,min:0,max:5,ticks:{stepSize:1,showLabelBackdrop:false,font:{size:12}},pointLabels:{color:'#202126',font:{size:13,weight:'600'}},grid:{color:'#E6E3DC'},angleLines:{color:'#E6E3DC'}}},
    layout:{padding:{top:8,bottom:2}}
   });
+  window.VistraLiving?.place();
+  const factorButtons = [...page.querySelectorAll('[data-compare-key]')];
+  if (factorButtons.length) {
+    const target = page.querySelector('.vistra-compare-reading');
+    const select = button => {
+      if (!button) return;
+      page.dataset.comparisonFactor = button.dataset.compareKey;
+      factorButtons.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+      const row = factorRows.find(item => item.key === button.dataset.compareKey);
+      const message = row.gap == null ? `${row.name}. Data kedua sisi belum lengkap.` :
+        `${row.name}. ${isDisplayedTie(row.gap) ? 'Setara pada presisi tampilan.' : 'Selisih ' + (row.gap>0?'+':'') + fmt(row.gap) + ' poin.'}`;
+      const metric = (label,value) => `<span><span>${label}</span><i style="--factor-value:${value == null ? 0 : Math.max(0,Math.min(1,value/5))}"></i><b>${fmt(value)}</b></span>`;
+      target.innerHTML = metric('UMKM Anda',row.mine) + metric('Pembanding',row.peer) + '<p>'+koyoEscape(message)+'</p>';
+      window.VistraLiving?.chartReading(target);
+      window.VistraLiving?.explain(message);
+      if (typeof Chart !== 'undefined') {
+        const radar = Chart.getChart('koyo-benchmark-radar');
+        const index = factorKeys.indexOf(row.key);
+        radar?.setActiveElements([row.mine,row.peer].flatMap((value,datasetIndex) => value == null ? [] : [{datasetIndex,index}]));
+        radar?.update('none');
+      }
+    };
+    for (const button of factorButtons) button.addEventListener('click',() => select(button));
+    select(factorButtons.find(button => button.dataset.compareKey === page.dataset.comparisonFactor) || factorButtons[0]);
+  }
  }
 }
 function renderDatabaseNotifications(){

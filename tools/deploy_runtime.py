@@ -16,9 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 # Independent boundary: changing the public allowlist alone cannot add payloads.
 EXPECTED = frozenset('''
 .htaccess index.html
-css/auth.css css/main.css css/vistra-midnight.css css/vistra-studio.css css/vistra-workspace.css
+css/auth.css css/main.css css/vistra-living.css css/vistra-midnight.css css/vistra-studio.css css/vistra-workspace.css
 js/api-umkm.js js/api.js js/auth.js js/feedback-popup.js js/form.js
 js/invitations.js js/main.js js/vistra-theme.js js/vistra-workspace.js
+js/vistra-living.js js/vistra-poki-assistant.js js/vistra-poki.js js/vistra-portraits.js
+js/lib/three/LICENSE js/lib/three/three.core.min.js js/lib/three/three.module.min.js
 backend/.htaccess backend/api.php backend/admin.php backend/php/.htaccess
 backend/php/db.php backend/php/validator.php backend/php/security.php
 backend/php/register_webhook.php backend/php/evaluation_webhook.php backend/php/invitation_webhook.php
@@ -55,6 +57,11 @@ SECRET_PATTERN = re.compile(
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def runtime_directories(names):
+    return sorted({parent.as_posix() for name in names for parent in Path(name).parents
+                   if parent != Path('.')})
 
 
 def validate_source():
@@ -95,7 +102,7 @@ def validate_release(release):
     require(not any(path.is_symlink() for path in entries), 'Release contains a symlink.')
     actual = {path.relative_to(release).as_posix() for path in entries if path.is_file()}
     require(actual == EXPECTED, f'Release must contain exactly the {len(EXPECTED)} approved runtime files.')
-    directories = {str(Path(name).parent) for name in names} - {'.'}
+    directories = set(runtime_directories(names))
     require(all(path.is_file() or (path.is_dir() and
                 path.relative_to(release).as_posix() in directories) for path in entries),
             'Unexpected directory or special file in release.')
@@ -132,7 +139,7 @@ def upload(release):
         # Fail if htdocs is absent: never create or guess a different document root.
         ftp.cwd(REMOTE_ROOT)
         require(ftp.pwd().rstrip('/') == REMOTE_ROOT, 'Unexpected FTP document root.')
-        for directory in ('backend', 'backend/php', 'css', 'js'):
+        for directory in runtime_directories(names):
             target = REMOTE_ROOT + '/' + directory
             try:
                 ftp.cwd(target)

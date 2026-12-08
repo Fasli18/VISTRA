@@ -3,6 +3,7 @@
 index.html
 css/auth.css
 css/main.css
+css/vistra-living.css
 css/vistra-midnight.css
 css/vistra-workspace.css
 css/vistra-studio.css
@@ -12,7 +13,14 @@ js/auth.js
 js/feedback-popup.js
 js/form.js
 js/invitations.js
+js/lib/three/LICENSE
+js/lib/three/three.core.min.js
+js/lib/three/three.module.min.js
 js/main.js
+js/vistra-living.js
+js/vistra-poki-assistant.js
+js/vistra-poki.js
+js/vistra-portraits.js
 js/vistra-theme.js
 js/vistra-workspace.js
 backend/.htaccess

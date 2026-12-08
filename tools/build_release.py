@@ -7,6 +7,11 @@ from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
+THREE_FILES = {
+    'js/lib/three/LICENSE',
+    'js/lib/three/three.core.min.js',
+    'js/lib/three/three.module.min.js',
+}
 BACKEND_FILES = {
     'backend/.htaccess', 'backend/api.php', 'backend/admin.php',
     'backend/php/.htaccess', 'backend/php/db.php', 'backend/php/validator.php',
@@ -31,7 +36,7 @@ def main():
     entries = []
     for name in names:
         path = Path(name)
-        allowed = name in {'.htaccess', 'index.html'} | BACKEND_FILES or (
+        allowed = name in {'.htaccess', 'index.html'} | BACKEND_FILES | THREE_FILES or (
             len(path.parts) == 2 and ((path.parts[0] == 'css' and path.suffix == '.css')
                                      or (path.parts[0] == 'js' and path.suffix == '.js')))
         source = ROOT / path

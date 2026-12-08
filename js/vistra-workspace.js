@@ -289,6 +289,8 @@
       radarCards.forEach(item => item.querySelector('.factor-select').setAttribute('aria-pressed',String(item === card)));
       showRadarSelection();
       motion(radarCaption,rise,280);
+      window.VistraLiving?.explain(radarCaption.textContent);
+
     });
   });
   $('#spiderChart').addEventListener('click', event => {
@@ -359,12 +361,14 @@
     form.prepend(tools);
     const update = () => {
       let total = 0, count = 0;
+      const tiles = [];
       sections.forEach((section,index) => {
         const inputs = [...section.querySelectorAll('input[type=radio]')];
         const questions = new Set(inputs.map(input => input.name)).size;
         const answers = new Set(inputs.filter(input => input.checked).map(input => input.name)).size;
         buttons[index].querySelector('small').textContent = `${answers} dari ${questions} dijawab`;
         buttons[index].toggleAttribute('data-complete',questions > 0 && answers === questions);
+        tiles.push({label:buttons[index].firstElementChild.textContent.split(' (')[0],fraction:questions ? answers / questions : 0});
         total += questions;
         count += answers;
       });
@@ -373,6 +377,7 @@
       fill.style.width=`${percent}%`;
       progressBar.setAttribute('aria-valuenow',String(percent));
       progressBar.setAttribute('aria-valuetext',`${count} dari ${total} pertanyaan dijawab`);
+      window.VistraLiving?.questionnaireProgress(tools,tiles,count,total);
     };
     form.addEventListener('change',update,{signal:resetQuestionListeners()});update();
     if ('IntersectionObserver' in window) {

@@ -1390,12 +1390,13 @@ async function submitRegistration(payload, buttonId, buttonText) {
   _regTemp = {};
 
   if (result.data?.token) {
-    authNotify('Akun VISTRA berhasil dibuat.', 'success');
     showView('dashboard');
+    authNotify('Akun VISTRA berhasil dibuat.', 'success');
   } else {
     authNotify('Akun berhasil dibuat. Silakan masuk.', 'success');
     showView('login');
   }
+  window.VistraLiving?.registrationSuccess(result.data?.umkm_name || payload.umkm_name,result.data?.sektor || payload.sektor,result.data?.logo_url);
 }
 
 // ============================================================
