@@ -45,7 +45,7 @@ def validate_invitation(data, registration_url):
     if not isinstance(name, str) or not 1 <= len(name) <= 150 or name != name.strip() \
             or re.search(r'[\x00-\x1f\x7f-\x9f]', name):
         raise ValueError('Invalid UMKM')
-    if not isinstance(data['kode_undangan'], str) or not re.fullmatch(r'KOYO-[0-9A-F]{8}', data['kode_undangan']):
+    if not isinstance(data['kode_undangan'], str) or not re.fullmatch(r'(?:VSTRA|KOYO)-[0-9A-F]{8}', data['kode_undangan']):
         raise ValueError('Invalid invitation code')
     expires = data['expires_at']
     if not isinstance(expires, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+07:00', expires) \

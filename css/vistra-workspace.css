@@ -441,8 +441,8 @@ button.factor-value:hover { background:var(--hover); }
 
 .form-grid { align-items:start; }
 .form-main,.evaluation-aside { display:grid; gap:16px; }
-.form-grid:is(.koyo-submission-complete,.koyo-submission-loading) .form-main { grid-column:1/-1; }
-.form-grid:is(.koyo-submission-complete,.koyo-submission-loading) .evaluation-aside { display:none; }
+.form-grid:is(.vistra-submission-complete,.vistra-submission-loading) .form-main { grid-column:1/-1; }
+.form-grid:is(.vistra-submission-complete,.vistra-submission-loading) .evaluation-aside { display:none; }
 .form-role,.v3-question-tools { padding:16px; border-radius:16px; background:var(--lilac); color:var(--on-lilac); }
 .form-role { border-radius:8px; padding-block:10px; }
 .v3-question-tools { background:var(--surface); border:1px solid var(--line); }
@@ -489,15 +489,15 @@ button.factor-value:hover { background:var(--hover); }
 .health-category,#empScoreNote { margin-block:12px; background:var(--surface); padding:12px; border-radius:12px; }
 .health-cat-label { color:var(--ink-secondary); font-size:var(--caption); }
 .health-cat-val { font-size:var(--panel-title); font-weight:800; }
-.koyo-submit-success { width:min(100%,740px); margin-inline:auto; }
-.koyo-submit-top { padding:clamp(20px,4cqi,44px); border-radius:24px 8px 24px 8px; background:var(--success-bg); color:var(--success); }
-.koyo-submit-top h2 { font-size:clamp(1.35rem,1.1rem + 1.4cqi,2.4rem); }
-.koyo-submit-icon { margin-bottom:8px; }
-.koyo-submit-status { display:inline-block; margin-top:12px; font-weight:700; }
-.koyo-submit-details,.koyo-submit-next,.koyo-submit-actions { margin-top:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
-.koyo-submit-detail,.koyo-submit-next { padding:12px; border-radius:12px; background:var(--surface-muted); }
-.koyo-submit-detail small,.koyo-submit-detail strong { display:block; overflow-wrap:anywhere; }
-.koyo-submit-detail-icon,.koyo-submit-next-icon,.koyo-submit-eyebrow { display:none; }
+.vistra-submit-success { width:min(100%,740px); margin-inline:auto; }
+.vistra-submit-top { padding:clamp(20px,4cqi,44px); border-radius:24px 8px 24px 8px; background:var(--success-bg); color:var(--success); }
+.vistra-submit-top h2 { font-size:clamp(1.35rem,1.1rem + 1.4cqi,2.4rem); }
+.vistra-submit-icon { margin-bottom:8px; }
+.vistra-submit-status { display:inline-block; margin-top:12px; font-weight:700; }
+.vistra-submit-details,.vistra-submit-next,.vistra-submit-actions { margin-top:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.vistra-submit-detail,.vistra-submit-next { padding:12px; border-radius:12px; background:var(--surface-muted); }
+.vistra-submit-detail small,.vistra-submit-detail strong { display:block; overflow-wrap:anywhere; }
+.vistra-submit-detail-icon,.vistra-submit-next-icon,.vistra-submit-eyebrow { display:none; }
 
 .hp-hero { padding:clamp(20px,4cqi,46px); background:var(--score-wash); color:var(--surface); border-radius:24px 8px 24px 8px; }
 .hp-hero > p { color:var(--lilac); }
@@ -548,7 +548,7 @@ button.factor-value:hover { background:var(--hover); }
 .kp-action:hover,.kp-logout:hover { background:var(--hover); }
 .kp-logout { color:var(--danger); margin-top:12px; }
 .kp-action-copy { display:grid; min-width:0; }
-#koyo-invitation-panel { margin-top:16px; }
+#vistra-invitation-panel { margin-top:16px; }
 .invite-fields { display:grid; gap:12px; margin-block:16px; }
 .v-invite-table-scroll { overflow:auto; }
 .v-invite-table { min-width:580px; }

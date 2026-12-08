@@ -317,7 +317,7 @@
 .summary-sheet > .v3-summary-profile { background:var(--score-wash); color:var(--surface); }
 .v3-summary-profile p { color:var(--lilac); }
 .v3-summary-profile :focus-visible { outline-color:var(--lime); }
-.v3-summary-factors,.v3-summary-members,.v3-summary-periods,#koyo-invitation-panel { border-radius:12px; }
+.v3-summary-factors,.v3-summary-members,.v3-summary-periods,#vistra-invitation-panel { border-radius:12px; }
 .v3-summary-periods { border-block-start:3px solid var(--indigo); }
 .v3-summary-factor { padding-inline:0; }
 
@@ -409,7 +409,7 @@
   .page.active .cmp-score-track i,.page.active .v3-summary-fill,.page.active .umkm-bar-fill { animation:reading-align 440ms var(--ease-settle) both; }
   .role-card,.section-header { transition:background-color 180ms ease-out,border-color 180ms ease-out; }
   .form-section:focus-within .section-header { background:var(--lilac); }
-  .koyo-submit-icon { animation:confirm-arrival 490ms var(--ease-settle) both; }
+  .vistra-submit-icon { animation:confirm-arrival 490ms var(--ease-settle) both; }
   .dropdown-menu.show,.ka-dd.open .ka-dd-panel { animation:overlay-arrival 200ms var(--ease-settle) both; }
   #toast.show { animation:toast-arrival 230ms var(--ease-settle) both; }
   .modal-backdrop.show .modal,.kf-overlay[open] .kf-card { animation:overlay-arrival 290ms var(--ease-settle) both; }

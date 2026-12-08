@@ -36,7 +36,7 @@ class TestInvitationDelivery(unittest.TestCase):
         self.event = {
             'event': 'employee.invited', 'event_id': 'vistra.employee.invited:51', 'invitation_id': 51,
             'email': 'worker@example.invalid', 'email_pengundang': 'owner@example.invalid',
-            'nama_umkm': 'Usaha <Uji>', 'kode_undangan': 'KOYO-F0F0F0F0',
+            'nama_umkm': 'Usaha <Uji>', 'kode_undangan': 'VSTRA-F0F0F0F0',
             'expires_at': (datetime.now(timezone(timedelta(hours=7))) + timedelta(days=7)).isoformat(timespec='seconds'),
             'registration_url': self.url,
         }

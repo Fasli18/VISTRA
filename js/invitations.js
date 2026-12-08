@@ -1,4 +1,4 @@
-/* KoyoUMKM Personal Invitations: one email, one code, one use. */
+/* VISTRA Personal Invitations: one email, one code, one use. */
 (() => {
   'use strict';
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,24 +21,24 @@
   const historyRequests = new WeakMap();
   function panelHTML() {
     return `
-      <section id="koyo-invitation-panel" class="card">
+      <section id="vistra-invitation-panel" class="card">
         <h2>Undangan karyawan</h2>
         <p>Kode terikat pada satu alamat email dan hanya bisa digunakan sekali.</p>
         <div class="invite-fields">
-          <label><span class="field-label">Email karyawan</span><input id="koyoInviteEmail" type="email" maxlength="190" placeholder="nama@usaha.com" autocomplete="email"></label>
-          <label><span class="field-label">Masa berlaku</span><select id="koyoInviteDays"><option value="7">7 hari</option><option value="3">3 hari</option><option value="14">14 hari</option><option value="30">30 hari</option></select></label>
+          <label><span class="field-label">Email karyawan</span><input id="vistraInviteEmail" type="email" maxlength="190" placeholder="nama@usaha.com" autocomplete="email"></label>
+          <label><span class="field-label">Masa berlaku</span><select id="vistraInviteDays"><option value="7">7 hari</option><option value="3">3 hari</option><option value="14">14 hari</option><option value="30">30 hari</option></select></label>
         </div>
-        <button id="koyoCreateInvite" class="btn-primary" type="button">Buat undangan</button>
-        <div id="koyoInviteResult" aria-live="polite"></div>
+        <button id="vistraCreateInvite" class="btn-primary" type="button">Buat undangan</button>
+        <div id="vistraInviteResult" aria-live="polite"></div>
         <div class="invite-history-heading">
-          <h3 id="koyoInviteHistoryTitle">Riwayat undangan</h3>
-          <button id="koyoRefreshInvites" class="btn-secondary" type="button">Muat ulang</button>
+          <h3 id="vistraInviteHistoryTitle">Riwayat undangan</h3>
+          <button id="vistraRefreshInvites" class="btn-secondary" type="button">Muat ulang</button>
         </div>
-        <div id="koyoInviteHistory">Memuat riwayat undangan…</div>
+        <div id="vistraInviteHistory">Memuat riwayat undangan…</div>
       </section>`;
   }
   async function loadHistory(panel) {
-    const host = panel.querySelector('#koyoInviteHistory');
+    const host = panel.querySelector('#vistraInviteHistory');
     const request = {};
     historyRequests.set(panel,request);
     host.textContent = 'Memuat riwayat undangan...';
@@ -49,7 +49,7 @@
       const rows = r.data || [];
       window.VistraLiving?.invitations(panel.closest('#umkm-summary-content'),rows);
       if (!rows.length) { host.textContent = 'Belum ada undangan yang dibuat.'; return; }
-      host.innerHTML = `<p class="v-invite-scroll-hint" id="koyoInviteHistoryHint"><span aria-hidden="true">↔</span> Geser tabel ke samping bila diperlukan untuk melihat semua kolom dan aksi.</p><div class="v-invite-table-scroll" role="region" aria-labelledby="koyoInviteHistoryTitle" aria-describedby="koyoInviteHistoryHint" tabindex="0"><table class="v-invite-table" ><thead><tr><th>Email karyawan</th><th>Status</th><th>Berlaku sampai</th><th>Aksi</th></tr></thead><tbody>${rows.map(row => {
+      host.innerHTML = `<p class="v-invite-scroll-hint" id="vistraInviteHistoryHint"><span aria-hidden="true">↔</span> Geser tabel ke samping bila diperlukan untuk melihat semua kolom dan aksi.</p><div class="v-invite-table-scroll" role="region" aria-labelledby="vistraInviteHistoryTitle" aria-describedby="vistraInviteHistoryHint" tabindex="0"><table class="v-invite-table" ><thead><tr><th>Email karyawan</th><th>Status</th><th>Berlaku sampai</th><th>Aksi</th></tr></thead><tbody>${rows.map(row => {
         const canRevoke = row.invitation_status === 'pending';
         const expiry = row.expires_at ? new Date(String(row.expires_at).replace(' ','T')).toLocaleString('id-ID') : '-';
         return `<tr><td>${esc(row.invited_email)}</td><td><span class="v-status v-status--${({pending:'info',used:'success',expired:'warning',revoked:'neutral'})[row.invitation_status] || 'neutral'}">${esc(statusLabel(row.invitation_status))}</span></td><td>${esc(expiry)}</td><td><div class="v-invite-actions"><button type="button" data-reveal="${Number(row.id)}" class="btn-secondary">Lihat kode</button>${canRevoke ? `<button type="button" data-revoke="${Number(row.id)}" class="btn-danger">Cabut</button>` : ''}</div></td></tr>`;
@@ -95,17 +95,17 @@
     const user = readUser();
     const role = String(user?.role || '').toLowerCase();
     const host = document.getElementById('umkm-summary-content');
-    if (!host || role !== 'owner' || host.querySelector('#koyo-invitation-panel')) return;
+    if (!host || role !== 'owner' || host.querySelector('#vistra-invitation-panel')) return;
     host.insertAdjacentHTML('beforeend', panelHTML());
-    const panel = host.querySelector('#koyo-invitation-panel');
-    panel.querySelector('#koyoCreateInvite').addEventListener('click', async () => {
-      const emailInput = panel.querySelector('#koyoInviteEmail');
+    const panel = host.querySelector('#vistra-invitation-panel');
+    panel.querySelector('#vistraCreateInvite').addEventListener('click', async () => {
+      const emailInput = panel.querySelector('#vistraInviteEmail');
       const email = emailInput.value.trim().toLowerCase();
-      const resultHost = panel.querySelector('#koyoInviteResult');
+      const resultHost = panel.querySelector('#vistraInviteResult');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { resultHost.innerHTML = '<p class="text-danger">Masukkan email karyawan yang valid.</p>'; emailInput.focus(); return; }
-      const button = panel.querySelector('#koyoCreateInvite'); button.disabled = true; button.textContent = 'Memproses undangan...'; resultHost.innerHTML = '';
+      const button = panel.querySelector('#vistraCreateInvite'); button.disabled = true; button.textContent = 'Memproses undangan...'; resultHost.innerHTML = '';
       try {
-        const r = await call('create_invitation','POST',{invited_email:email,valid_days:Number(panel.querySelector('#koyoInviteDays').value)});
+        const r = await call('create_invitation','POST',{invited_email:email,valid_days:Number(panel.querySelector('#vistraInviteDays').value)});
         if (!r?.ok || !r?.data?.invitation_code) throw new Error(r?.message || 'Undangan gagal dibuat.');
         const code = String(r.data.invitation_code);
         const deliveryMessage = ({
@@ -113,21 +113,21 @@
           failed: 'Email undangan gagal dikirim. Anda dapat menyalin kode untuk dibagikan.',
           unconfirmed: 'Pengiriman email belum dapat dikonfirmasi. Anda dapat menyalin kode untuk dibagikan.'
         })[r.data.email_delivery];
-        resultHost.innerHTML = `<div class="invite-code"><div>Kode untuk ${esc(email)}</div><div><strong>${esc(code)}</strong><button id="koyoCopyInvite" type="button" class="btn-secondary">Salin kode</button></div><p>Berlaku ${Number(r.data.expires_in_days)} hari. Hanya dapat digunakan satu kali oleh email penerima.</p>${deliveryMessage ? `<p>${esc(deliveryMessage)}</p>` : ''}<p>Kode dapat dibuka kembali melalui Riwayat Undangan. Kode yang sudah digunakan, dicabut, atau kedaluwarsa tetap tidak dapat dipakai untuk registrasi.</p></div>`;
-        panel.querySelector('#koyoCopyInvite').addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); panel.querySelector('#koyoCopyInvite').textContent='Tersalin'; } catch (_) { prompt('Salin kode undangan:',code); } });
+        resultHost.innerHTML = `<div class="invite-code"><div>Kode untuk ${esc(email)}</div><div><strong>${esc(code)}</strong><button id="vistraCopyInvite" type="button" class="btn-secondary">Salin kode</button></div><p>Berlaku ${Number(r.data.expires_in_days)} hari. Hanya dapat digunakan satu kali oleh email penerima.</p>${deliveryMessage ? `<p>${esc(deliveryMessage)}</p>` : ''}<p>Kode dapat dibuka kembali melalui Riwayat Undangan. Kode yang sudah digunakan, dicabut, atau kedaluwarsa tetap tidak dapat dipakai untuk registrasi.</p></div>`;
+        panel.querySelector('#vistraCopyInvite').addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); panel.querySelector('#vistraCopyInvite').textContent='Tersalin'; } catch (_) { prompt('Salin kode undangan:',code); } });
         emailInput.value = '';
         await loadHistory(panel);
       } catch (e) { resultHost.innerHTML = `<p class="text-danger">${esc(e.message || e)}</p>`; }
       finally { button.disabled = false; button.textContent = 'Buat undangan'; }
     });
-    panel.querySelector('#koyoRefreshInvites').addEventListener('click', () => loadHistory(panel));
+    panel.querySelector('#vistraRefreshInvites').addEventListener('click', () => loadHistory(panel));
     loadHistory(panel);
   }
   function install() {
-    if (typeof window.renderUmkmSummary === 'function' && !window.renderUmkmSummary.__koyoInvitationWrapped) {
+    if (typeof window.renderUmkmSummary === 'function' && !window.renderUmkmSummary.__vistraInvitationWrapped) {
       const original = window.renderUmkmSummary;
       const wrapped = function (...args) { const out = original.apply(this,args); setTimeout(mount,0); return out; };
-      wrapped.__koyoInvitationWrapped = true;
+      wrapped.__vistraInvitationWrapped = true;
       window.renderUmkmSummary = wrapped;
     }
     mount();

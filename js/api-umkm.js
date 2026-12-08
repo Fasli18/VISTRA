@@ -1,5 +1,5 @@
 // ============================================================
-// KOYOUMKM — Tambahan API: daftar UMKM untuk register pegawai
+// VISTRA — Tambahan API: daftar UMKM untuk register pegawai
 // File: js/api-umkm.js
 // Muat SETELAH js/api.js dan SEBELUM js/auth.js.
 // Tidak mengubah fungsi lama; hanya menambah AuthAPI.umkmOptions().

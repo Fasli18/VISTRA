@@ -701,15 +701,15 @@ function renderUmkmTable() {
       const faktorClass = u.faktor.includes('Kekuatan') ? 'kekuatan' : 'kelemahan';
       return `<tr${u.isMine ? ' class="is-mine"' : ''}>
         <td class="umkm-rank">${u.peringkat || '—'}</td>
-        <td class="umkm-name" data-id="${koyoEscape(u.id)}">
-          <div class="umkm-business-meta"><span class="living-directory-avatar" aria-hidden="true"></span><b>${koyoEscape(u.nama)}</b>${u.isMine ? '<span class="cmp-tag-mine">UMKM Anda</span>' : ''}</div>
+        <td class="umkm-name" data-id="${vistraEscape(u.id)}">
+          <div class="umkm-business-meta"><span class="living-directory-avatar" aria-hidden="true"></span><b>${vistraEscape(u.nama)}</b>${u.isMine ? '<span class="cmp-tag-mine">UMKM Anda</span>' : ''}</div>
         </td>
-        <td>${koyoEscape(u.lokasi)}</td>
-        <td><span class="sector-badge ${sektorClass}">${koyoEscape(u.sektor)}</span></td>
+        <td>${vistraEscape(u.lokasi)}</td>
+        <td><span class="sector-badge ${sektorClass}">${vistraEscape(u.sektor)}</span></td>
         <td>${Number(u.respondent_count || 0)}</td>
-        <td><div class="v-status health-score ${scoreClass}">${u.skor == null ? 'Belum dievaluasi' : displayScore(Number(u.skor) / 20) + ' / 5'}</div>${u.skor != null && u.category ? `<span class="umkm-score-category">${koyoEscape(u.category)}</span>` : ''}</td>
-        <td class="${faktorClass}">${koyoEscape(u.faktor)}</td>
-        <td>${koyoEscape(u.rek)}</td>
+        <td><div class="v-status health-score ${scoreClass}">${u.skor == null ? 'Belum dievaluasi' : displayScore(Number(u.skor) / 20) + ' / 5'}</div>${u.skor != null && u.category ? `<span class="umkm-score-category">${vistraEscape(u.category)}</span>` : ''}</td>
+        <td class="${faktorClass}">${vistraEscape(u.faktor)}</td>
+        <td>${vistraEscape(u.rek)}</td>
       </tr>`;
     }).join('');
   }
@@ -2030,7 +2030,7 @@ function ensurePlatformAdminUI() {
     group.innerHTML=`<div class="admin-nav-caption sidebar-caption">Platform</div>`;
     navItems.forEach(([page,icon,label],i)=>{
       const b=document.createElement('button'); b.type='button'; b.className='nav-item'+(i===0?' active':''); b.dataset.page=page;
-      b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#koyo-admin-${icon}"/></svg><span class="v3-nav-label">${label}</span>`;
+      b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#vistra-admin-${icon}"/></svg><span class="v3-nav-label">${label}</span>`;
       // Inline SVG fallback keeps the navigation independent from external icon libraries.
       const paths={
         'layout-dashboard':'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
@@ -2090,10 +2090,10 @@ let platformAdminResultsCache=[];
 function filterAdminUmkm(query=''){
  const q=String(query).trim().toLowerCase();
  const rows=platformAdminUmkmCache.filter(r=>[r.name,r.owner_email,r.lokasi,r.sektor].some(v=>String(v||'').toLowerCase().includes(q)));
- const render=targetId=>{const target=document.getElementById(targetId);if(!target)return;target.innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${koyoEscape(r.name||'-')}</strong></td><td>${koyoEscape(r.owner_email||'-')}</td><td>${koyoEscape(r.lokasi||'-')}</td><td>${koyoEscape(r.sektor||'-')}</td><td><span class="kadmin-pill ${Number(r.is_active)===1?'ok':'warn'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="5">Tidak ada UMKM yang cocok.</td></tr>';};
+ const render=targetId=>{const target=document.getElementById(targetId);if(!target)return;target.innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${vistraEscape(r.name||'-')}</strong></td><td>${vistraEscape(r.owner_email||'-')}</td><td>${vistraEscape(r.lokasi||'-')}</td><td>${vistraEscape(r.sektor||'-')}</td><td><span class="kadmin-pill ${Number(r.is_active)===1?'ok':'warn'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="5">Tidak ada UMKM yang cocok.</td></tr>';};
  render('adminUmkmRows');render('adminUmkmFullRows');
 }
-function renderAdminResults(targetId){const t=document.getElementById(targetId);if(!t)return;t.innerHTML=platformAdminResultsCache.length?platformAdminResultsCache.map(r=>`<tr><td><strong>${koyoEscape(r.umkm_name||'-')}</strong></td><td>${koyoEscape(r.period_name||'-')}</td><td><strong>${r.score_on_5==null?'—':Number(r.score_on_5).toFixed(2)+' / 5'}</strong></td><td><span class="kadmin-pill ok">${koyoEscape(r.status||'Tersimpan')}</span></td><td>${r.calculated_at?koyoEscape(new Date(r.calculated_at).toLocaleString('id-ID')):'-'}</td></tr>`).join(''):'<tr><td colspan="5">Belum ada hasil evaluasi.</td></tr>';}
+function renderAdminResults(targetId){const t=document.getElementById(targetId);if(!t)return;t.innerHTML=platformAdminResultsCache.length?platformAdminResultsCache.map(r=>`<tr><td><strong>${vistraEscape(r.umkm_name||'-')}</strong></td><td>${vistraEscape(r.period_name||'-')}</td><td><strong>${r.score_on_5==null?'—':Number(r.score_on_5).toFixed(2)+' / 5'}</strong></td><td><span class="kadmin-pill ok">${vistraEscape(r.status||'Tersimpan')}</span></td><td>${r.calculated_at?vistraEscape(new Date(r.calculated_at).toLocaleString('id-ID')):'-'}</td></tr>`).join(''):'<tr><td colspan="5">Belum ada hasil evaluasi.</td></tr>';}
 async function loadPlatformAdminDashboard(){
  if(AppState.currentUser?.role!=='platform_admin')return;ensurePlatformAdminUI();
  const notice=document.getElementById('adminNotice');if(notice)notice.textContent='Memuat data platform…';
@@ -2103,14 +2103,14 @@ async function loadPlatformAdminDashboard(){
   if(!list?.ok)throw new Error(list?.message||'Gagal mengambil daftar UMKM.');
   const stats=dash.data?.stats||{};platformAdminUmkmCache=list.data?.rows||[];platformAdminResultsCache=dash.data?.results||[];
   const cards=[['Total UMKM',stats.total_umkm??0,'Seluruh usaha terdaftar','store'],['UMKM Aktif',stats.active_umkm??'—','Status usaha aktif','check'],['Pemilik',stats.total_owner??0,'Akun pemilik usaha','user'],['Karyawan',stats.total_employee??0,'Akun pegawai terdaftar','users'],['Akun aktif',stats.active_users??'—','Akun dengan akses aktif','shield'],['Evaluasi Tersimpan',stats.total_evaluations??0,'Data evaluasi tersimpan','clipboard'],['Periode Evaluasi',stats.total_periods??'—','Periode yang tercatat','calendar']];
-  const st=document.getElementById('adminStats');if(st)st.innerHTML=cards.map((c,i)=>`<article class="kadmin-stat tone-${i%5}"><div class="kadmin-stat-label">${c[0]}</div><div class="kadmin-stat-value">${koyoEscape(c[1])}</div><small>${c[2]}</small></article>`).join('');
+  const st=document.getElementById('adminStats');if(st)st.innerHTML=cards.map((c,i)=>`<article class="kadmin-stat tone-${i%5}"><div class="kadmin-stat-label">${c[0]}</div><div class="kadmin-stat-value">${vistraEscape(c[1])}</div><small>${c[2]}</small></article>`).join('');
   filterAdminUmkm(document.getElementById('adminSearch')?.value||document.getElementById('adminSearchFull')?.value||'');renderAdminResults('adminEvaluationRows');renderAdminResults('adminEvaluationsFullRows');
   const n=document.getElementById('adminNotice');if(n)n.textContent=`Data berhasil dimuat. Menampilkan ${platformAdminUmkmCache.length} UMKM, ${platformAdminResultsCache.length} hasil evaluasi, dan ${stats.total_periods??0} periode.`;
   renderAdminUsers(stats);loadAdminPeriods();loadAdminLeaderboard();loadAdminAnalytics(stats);
  }catch(err){if(notice)notice.textContent='Gagal memuat dashboard: '+(err.message||'Kesalahan tidak diketahui');}
 }
 function filterAdminUmkmFull(q=''){const i=document.getElementById('adminSearchFull');if(i)i.value=q;filterAdminUmkm(q);}
-function renderAdminUsers(stats){const t=document.getElementById('adminUsersContent');if(t)t.innerHTML=`<div class="kadmin-stat-grid"><div><small>Total pemilik</small><strong>${koyoEscape(stats.total_owner??0)}</strong></div><div><small>Total karyawan</small><strong>${koyoEscape(stats.total_employee??0)}</strong></div><div><small>Akun aktif</small><strong>${koyoEscape(stats.active_users??'—')}</strong></div></div><p class="kadmin-muted">Halaman ini menampilkan jumlah akun berdasarkan jenis dan statusnya.</p><p><a class="kadmin-export" href="backend/admin.php">Buka panel pengelolaan Platform Admin</a></p>`;}
+function renderAdminUsers(stats){const t=document.getElementById('adminUsersContent');if(t)t.innerHTML=`<div class="kadmin-stat-grid"><div><small>Total pemilik</small><strong>${vistraEscape(stats.total_owner??0)}</strong></div><div><small>Total karyawan</small><strong>${vistraEscape(stats.total_employee??0)}</strong></div><div><small>Akun aktif</small><strong>${vistraEscape(stats.active_users??'—')}</strong></div></div><p class="kadmin-muted">Halaman ini menampilkan jumlah akun berdasarkan jenis dan statusnya.</p><p><a class="kadmin-export" href="backend/admin.php">Buka panel pengelolaan Platform Admin</a></p>`;}
 function adminDate(value) {
   if (!value) return '—';
   const date = new Date(String(value).replace(' ', 'T'));
@@ -2121,22 +2121,22 @@ async function loadAdminPeriods() {
   try {
     const response=await apiCall('periods'); if(!response?.ok)throw new Error(response?.message||'Endpoint periode tidak tersedia.');
     const rows=Array.isArray(response.data)?response.data:[];
-    target.innerHTML=rows.length?`<div class="kadmin-table-wrap" role="region" aria-label="Tabel data platform" tabindex="0"><table><thead><tr><th>Nama Periode</th><th>Status</th><th>Mulai</th><th>Selesai</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${koyoEscape(row.period_name||'—')}</strong></td><td>${koyoEscape(row.status||'—')}</td><td>${koyoEscape(adminDate(row.started_at))}</td><td>${koyoEscape(adminDate(row.completed_at))}</td></tr>`).join('')}</tbody></table></div>`:'Belum ada periode evaluasi.';
+    target.innerHTML=rows.length?`<div class="kadmin-table-wrap" role="region" aria-label="Tabel data platform" tabindex="0"><table><thead><tr><th>Nama Periode</th><th>Status</th><th>Mulai</th><th>Selesai</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${vistraEscape(row.period_name||'—')}</strong></td><td>${vistraEscape(row.status||'—')}</td><td>${vistraEscape(adminDate(row.started_at))}</td><td>${vistraEscape(adminDate(row.completed_at))}</td></tr>`).join('')}</tbody></table></div>`:'Belum ada periode evaluasi.';
   } catch(error) { target.textContent=error.message; }
 }
-async function loadAdminLeaderboard(){const t=document.getElementById('adminLeaderboardContent');if(!t)return;try{const r=await apiCall('leaderboard');if(!r?.ok)throw new Error(r?.message||'Leaderboard belum tersedia.');const d=r.data?.rows||[];t.innerHTML=d.length?`<div class="kadmin-table-wrap" role="region" aria-label="Tabel data platform" tabindex="0"><table><thead><tr><th>Peringkat</th><th>UMKM</th><th>Skor</th><th>Kategori</th><th>Responden</th></tr></thead><tbody>${d.map(x=>`<tr><td><strong>#${koyoEscape(x.rank??'-')}</strong></td><td>${koyoEscape(x.umkm_name||x.name||'-')}</td><td>${x.score_on_5==null?'—':Number(x.score_on_5).toFixed(2)+' / 5'}</td><td>${koyoEscape(x.health_category||'-')}</td><td>${koyoEscape(x.respondent_count??'-')}</td></tr>`).join('')}</tbody></table></div>`:'Belum ada data peringkat.';}catch(e){t.textContent=e.message;}}
+async function loadAdminLeaderboard(){const t=document.getElementById('adminLeaderboardContent');if(!t)return;try{const r=await apiCall('leaderboard');if(!r?.ok)throw new Error(r?.message||'Leaderboard belum tersedia.');const d=r.data?.rows||[];t.innerHTML=d.length?`<div class="kadmin-table-wrap" role="region" aria-label="Tabel data platform" tabindex="0"><table><thead><tr><th>Peringkat</th><th>UMKM</th><th>Skor</th><th>Kategori</th><th>Responden</th></tr></thead><tbody>${d.map(x=>`<tr><td><strong>#${vistraEscape(x.rank??'-')}</strong></td><td>${vistraEscape(x.umkm_name||x.name||'-')}</td><td>${x.score_on_5==null?'—':Number(x.score_on_5).toFixed(2)+' / 5'}</td><td>${vistraEscape(x.health_category||'-')}</td><td>${vistraEscape(x.respondent_count??'-')}</td></tr>`).join('')}</tbody></table></div>`:'Belum ada data peringkat.';}catch(e){t.textContent=e.message;}}
 async function loadAdminAnalytics(stats) {
   const target=document.getElementById('adminAnalyticsContent'); if(!target)return;
   try {
     const response=await apiCall('factor_averages'); if(!response?.ok)throw new Error(response?.message||'Data faktor belum tersedia.');
     const rows=Array.isArray(response.data)?response.data:[];
-    target.innerHTML=`<div class="kadmin-stat-grid"><div><small>Total UMKM</small><strong>${koyoEscape(stats.total_umkm??'—')}</strong></div><div><small>Evaluasi tersimpan</small><strong>${koyoEscape(stats.total_evaluations??'—')}</strong></div><div><small>Periode evaluasi</small><strong>${koyoEscape(stats.total_periods??'—')}</strong></div></div>${rows.length?`<div class="kadmin-factor-list">${rows.map(row=>{
+    target.innerHTML=`<div class="kadmin-stat-grid"><div><small>Total UMKM</small><strong>${vistraEscape(stats.total_umkm??'—')}</strong></div><div><small>Evaluasi tersimpan</small><strong>${vistraEscape(stats.total_evaluations??'—')}</strong></div><div><small>Periode evaluasi</small><strong>${vistraEscape(stats.total_periods??'—')}</strong></div></div>${rows.length?`<div class="kadmin-factor-list">${rows.map(row=>{
       const key=String(row.factor_key||'').toUpperCase();
       const factor=FACTOR_PROFILE_FACTORS.find(item=>item.code===key);
       const label=factor?`${factor.label} (${key})`:(key||'Faktor tidak dikenali');
       const normalized=row.avg_score===null||row.avg_score===undefined||row.avg_score===''?NaN:Number(row.avg_score);
       const value=Number.isFinite(normalized)?normalized*5:null;
-      return `<div><div><b>${koyoEscape(label)}</b><strong>${value===null?'—':value.toFixed(2)} / 5</strong></div><span><i style="width:${value===null?0:Math.max(0,Math.min(100,value/5*100))}%"></i></span></div>`;
+      return `<div><div><b>${vistraEscape(label)}</b><strong>${value===null?'—':value.toFixed(2)} / 5</strong></div><span><i style="width:${value===null?0:Math.max(0,Math.min(100,value/5*100))}%"></i></span></div>`;
     }).join('')}</div>`:'<p class="kadmin-muted">Belum ada rata-rata faktor yang dapat ditampilkan.</p>'}<button class="kadmin-export" onclick="exportAdminCsv()">Unduh ringkasan CSV</button>`;
   } catch(error) { target.textContent=error.message; }
 }
@@ -2162,30 +2162,30 @@ async function initDashboard() {
 
 
 // Analisis database: evaluasi terbaru per akun, tanpa data contoh.
-function koyoEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function koyoQuantile(sorted,p){
+function vistraEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function vistraQuantile(sorted,p){
  if(!sorted.length)return null;
  const t=(sorted.length-1)*p, a=Math.floor(t),b=Math.ceil(t);
  return sorted[a]+(sorted[b]-sorted[a])*(t-a);
 }
-function koyoSummary(rows){
+function vistraSummary(rows){
  const valid=rows.filter(u=>u.skor!==null && Number.isFinite(u.skor));
  const scores=valid.map(u=>u.skor/20).sort((a,b)=>a-b);
  const mean=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null;
- const q1=koyoQuantile(scores,.25), median=koyoQuantile(scores,.5),q3=koyoQuantile(scores,.75);
+ const q1=vistraQuantile(scores,.25), median=vistraQuantile(scores,.5),q3=vistraQuantile(scores,.75);
  const iqr=q1===null?null:q3-q1;
  const outliers=iqr===null?[]:valid.filter(u=>u.skor/20<q1-1.5*iqr||u.skor/20>q3+1.5*iqr);
  const bins=Array(10).fill(0);
  scores.forEach(v=>bins[Math.max(0,Math.min(9,Math.floor(v/.5))) ]++);
  return {valid,scores,mean,q1,median,q3,iqr,outliers,bins};
 }
-function koyoChart(id,type,labels,datasets,options={}){
+function vistraChart(id,type,labels,datasets,options={}){
  const canvas=document.getElementById(id);if(!canvas||typeof Chart==='undefined')return;
  const old=Chart.getChart(canvas);if(old)old.destroy();
  new Chart(canvas,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,
   plugins:{legend:{display:datasets.length>1}},...options}});
 }
-function koyoMetric(label,value){return '<div class="card"><div class="muted">'+label+'</div><strong class="summary-metric">'+value+'</strong></div>';}
+function vistraMetric(label,value){return '<div class="card"><div class="muted">'+label+'</div><strong class="summary-metric">'+value+'</strong></div>';}
 function benchmarkBaseRows(){
  return AppState.leaderboardLoaded && Array.isArray(AppState.leaderboardData) && AppState.leaderboardData.length
   ? AppState.leaderboardData
@@ -2237,17 +2237,17 @@ function selectHistogramRange(button) {
   reading.textContent = message;
   window.VistraLiving?.chartReading(reading);
   window.VistraLiving?.explain(message);
-  if (typeof Chart !== 'undefined') Chart.getChart('koyo-histogram')?.update(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : undefined);
+  if (typeof Chart !== 'undefined') Chart.getChart('vistra-histogram')?.update(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : undefined);
 }
 
 function renderDatabaseAnalytics(){
  const active=document.querySelector('.page.active')?.id;
  if(active!=='page-distribution'&&active!=='page-comparison')return;
- const rows=AppState.umkmData||[],st=koyoSummary(rows),fmt=displayScore;
+ const rows=AppState.umkmData||[],st=vistraSummary(rows),fmt=displayScore;
  const page=document.getElementById(active);if(!page)return;
  if (!AppState.dataLoaded) return;
  if (typeof Chart !== 'undefined') page.querySelectorAll('canvas').forEach(canvas => Chart.getChart(canvas)?.destroy());
- const banner=AppState.loadError?'Gagal memuat data: '+koyoEscape(AppState.loadError):
+ const banner=AppState.loadError?'Gagal memuat data: '+vistraEscape(AppState.loadError):
   st.scores.length?'Sumber: hasil evaluasi terbaru per UMKM. Skor menggunakan skala 0–5.':
   'Belum ada skor evaluasi. Buka Evaluasi usaha untuk memeriksa status pengisian.';
  if(active==='page-distribution'){
@@ -2263,7 +2263,7 @@ function renderDatabaseAnalytics(){
   const insight=distributionInsight(st);
   const q=(label,value)=>'<div class="dist-quartile"><span>'+label+'</span><b>'+fmt(value)+'</b></div>';
   const outlierRows=st.outliers.length
-   ? st.outliers.map(u=>'<tr><td>'+koyoEscape(u.nama)+'</td><td><b>'+fmt(u.skor/20)+'</b></td><td>'+(u.skor/20<st.q1-1.5*st.iqr?'Di bawah batas':'Di atas batas')+'</td></tr>').join('')
+   ? st.outliers.map(u=>'<tr><td>'+vistraEscape(u.nama)+'</td><td><b>'+fmt(u.skor/20)+'</b></td><td>'+(u.skor/20<st.q1-1.5*st.iqr?'Di bawah batas':'Di atas batas')+'</td></tr>').join('')
    : '<tr><td colspan="3" class="dist-empty">'+(st.scores.length?'Tidak ditemukan pencilan berdasarkan metode IQR.':'Pencilan tersedia setelah ada skor evaluasi.')+'</td></tr>';
   page.innerHTML=
    '<div class="page-header"><div><h1>Distribusi skor</h1><p>'+banner+'</p></div><span class="dist-scale">Skala 0–5</span></div>'+
@@ -2275,12 +2275,12 @@ function renderDatabaseAnalytics(){
    '</div>'+
    '<div class="dist-main-grid">'+
     '<section class="dist-panel dist-chart-panel"><div class="dist-panel-head"><div><h3>Sebaran skor kesehatan</h3><p>Jumlah UMKM pada setiap interval skor</p></div></div>'+
-    (hasHistogram && typeof Chart !== 'undefined' ? '<div class="plot plot-histogram"><canvas id="koyo-histogram" role="img" aria-label="Jumlah UMKM per rentang skor 0 sampai 5" aria-describedby="histogram-reading"></canvas></div>' : hasHistogram ? '' : '<p class="plot-empty">Histogram tersedia setelah ada skor evaluasi.</p>')+
+    (hasHistogram && typeof Chart !== 'undefined' ? '<div class="plot plot-histogram"><canvas id="vistra-histogram" role="img" aria-label="Jumlah UMKM per rentang skor 0 sampai 5" aria-describedby="histogram-reading"></canvas></div>' : hasHistogram ? '' : '<p class="plot-empty">Histogram tersedia setelah ada skor evaluasi.</p>')+
     (hasHistogram ? '<p class="histogram-reading" id="histogram-reading" role="status">Pilih rentang untuk membaca jumlah UMKM.</p>' : '')+histogramControls+histogramValues+'<div class="dist-chart-foot"><span>Interval 0,5 poin</span><span>Skor 5,0 termasuk interval terakhir</span></div></section>'+
-    '<section class="dist-panel dist-insight-panel"><div class="dist-panel-head"><div><h3>Ringkasan distribusi</h3></div></div><div class="dist-insight-copy">'+koyoEscape(insight)+'</div><div class="dist-highlight"><span>Proporsi skor ≥ 4,5</span><b>'+(scorePct==null?'—':scorePct+'%')+'</b></div><h4>Bagan kotak (box plot)</h4>'+distributionBoxPlot(st)+'<div class="dist-quartiles">'+q('Q1',st.q1)+q('Median (Q2)',st.median)+q('Q3',st.q3)+q('IQR',st.iqr)+'</div><p class="dist-method">Pencilan berada di bawah Q1 − 1,5 × IQR atau di atas Q3 + 1,5 × IQR. Sampel kecil perlu ditafsirkan dengan hati-hati.</p></section>'+
+    '<section class="dist-panel dist-insight-panel"><div class="dist-panel-head"><div><h3>Ringkasan distribusi</h3></div></div><div class="dist-insight-copy">'+vistraEscape(insight)+'</div><div class="dist-highlight"><span>Proporsi skor ≥ 4,5</span><b>'+(scorePct==null?'—':scorePct+'%')+'</b></div><h4>Bagan kotak (box plot)</h4>'+distributionBoxPlot(st)+'<div class="dist-quartiles">'+q('Q1',st.q1)+q('Median (Q2)',st.median)+q('Q3',st.q3)+q('IQR',st.iqr)+'</div><p class="dist-method">Pencilan berada di bawah Q1 − 1,5 × IQR atau di atas Q3 + 1,5 × IQR. Sampel kecil perlu ditafsirkan dengan hati-hati.</p></section>'+
    '</div></div>'+
    '<section class="dist-panel dist-outlier-panel"><div class="dist-panel-head"><div><h3>Pencilan skor</h3><p>UMKM yang berada di luar batas distribusi IQR</p></div><span class="dist-outlier-count">'+st.outliers.length+' data</span></div><div class="dist-table-wrap" role="region" aria-label="Tabel pencilan skor" tabindex="0"><table class="dist-table"><thead><tr><th>Nama UMKM</th><th>Skor</th><th>Keterangan</th></tr></thead><tbody>'+outlierRows+'</tbody></table></div></section>';
-  koyoChart('koyo-histogram','bar',labels,[{label:'Jumlah UMKM',data:st.bins,backgroundColor: context => String(context.dataIndex) === page.dataset.histogramRange ? '#302580' : '#7865DA',hoverBackgroundColor:'#4237BF',borderRadius:3,borderSkipped:false,maxBarThickness:34}],
+  vistraChart('vistra-histogram','bar',labels,[{label:'Jumlah UMKM',data:st.bins,backgroundColor: context => String(context.dataIndex) === page.dataset.histogramRange ? '#302580' : '#7865DA',hoverBackgroundColor:'#4237BF',borderRadius:3,borderSkipped:false,maxBarThickness:34}],
    {indexAxis:'y',onClick:(_event,elements) => {
       const index = elements[0]?.index;
       if (index != null) selectHistogramRange(page.querySelector(`button[data-histogram-range="${index}"]`));
@@ -2330,9 +2330,9 @@ function renderDatabaseAnalytics(){
   })).map(row=>({...row,gap:(row.mine!=null&&row.peer!=null)?row.mine-row.peer:null}));
   const availableFactorRows=factorRows.filter(r=>r.mine!=null||r.peer!=null);
   const compareFactors = availableFactorRows.length ? '<div class="vistra-compare-factors" role="group" aria-label="Jelajahi selisih faktor">' +
-    availableFactorRows.map(row => `<button type="button" aria-pressed="false" data-compare-key="${row.key}">${koyoEscape(row.name)}</button>`).join('') +
+    availableFactorRows.map(row => `<button type="button" aria-pressed="false" data-compare-key="${row.key}">${vistraEscape(row.name)}</button>`).join('') +
     '</div><div class="vistra-compare-reading" aria-live="polite"></div>' : '';
-  const factorTable = availableFactorRows.length ? '<details class="chart-details"><summary>Lihat nilai per faktor</summary><table><thead><tr><th>Faktor</th><th class="numeric">UMKM Anda</th><th class="numeric">Pembanding</th></tr></thead><tbody>'+factorRows.map(row=>'<tr><td>'+koyoEscape(row.name)+'</td><td class="numeric">'+fmt(row.mine)+'</td><td class="numeric">'+fmt(row.peer)+'</td></tr>').join('')+'</tbody></table></details>' : '';
+  const factorTable = availableFactorRows.length ? '<details class="chart-details"><summary>Lihat nilai per faktor</summary><table><thead><tr><th>Faktor</th><th class="numeric">UMKM Anda</th><th class="numeric">Pembanding</th></tr></thead><tbody>'+factorRows.map(row=>'<tr><td>'+vistraEscape(row.name)+'</td><td class="numeric">'+fmt(row.mine)+'</td><td class="numeric">'+fmt(row.peer)+'</td></tr>').join('')+'</tbody></table></details>' : '';
   const strongest=availableFactorRows.filter(r=>r.mine!=null).sort((a,b)=>b.mine-a.mine)[0]||null;
   const leading=availableFactorRows.filter(r=>r.gap!=null&&r.gap>=0).sort((a,b)=>b.gap-a.gap)[0]||null;
   const focus=availableFactorRows.filter(r=>r.gap!=null).sort((a,b)=>a.gap-b.gap)[0]||null;
@@ -2340,8 +2340,8 @@ function renderDatabaseAnalytics(){
   const inTopFive=me?topRows.some(u=>String(u.id)===String(me.id)):false;
   const rankingRows=[...topRows];
   if(me&&!inTopFive)rankingRows.push(me);
-  const heroText=AppState.loadError ? 'Gagal memuat data evaluasi: '+koyoEscape(AppState.loadError) : me&&benchmarkMean!=null
-   ? 'Bandingkan posisi '+koyoEscape(me.nama)+' dengan data pembanding yang tersedia.'
+  const heroText=AppState.loadError ? 'Gagal memuat data evaluasi: '+vistraEscape(AppState.loadError) : me&&benchmarkMean!=null
+   ? 'Bandingkan posisi '+vistraEscape(me.nama)+' dengan data pembanding yang tersedia.'
    : 'Skor UMKM atau data pembanding belum lengkap.';
   const isDisplayedTie = value => value != null && fmt(Math.abs(value)) === fmt(0);
   const equalScore = isDisplayedTie(gap);
@@ -2356,7 +2356,7 @@ function renderDatabaseAnalytics(){
     {label:benchmarkLabel,meta:benchmarkPeers.length+' pembanding',value:benchmarkMean,color:'var(--chart-peer)'},
     {label:'Skor terbaik',meta:topPerformer?topPerformer.nama:'Belum tersedia',value:topPerformer?topPerformer.skor/20:null,color:'var(--factor-weq)'}
   ];
-  const barHtml=positionRows.map(item=>'<div class="cmp-score-row"><div><strong>'+koyoEscape(item.label)+'</strong><small>'+koyoEscape(item.meta||'')+'</small></div><div class="cmp-score-track" style="--bar:'+item.color+'"><i style="width:'+Math.max(0,Math.min(100,((item.value||0)/5)*100))+'%"></i></div><b>'+fmt(item.value)+'</b></div>').join('');
+  const barHtml=positionRows.map(item=>'<div class="cmp-score-row"><div><strong>'+vistraEscape(item.label)+'</strong><small>'+vistraEscape(item.meta||'')+'</small></div><div class="cmp-score-track" style="--bar:'+item.color+'"><i style="width:'+Math.max(0,Math.min(100,((item.value||0)/5)*100))+'%"></i></div><b>'+fmt(item.value)+'</b></div>').join('');
   const comparisonCategory = (me?.scoreStatus === 'partial' ? null : me?.category) || 'Belum tersedia';
   const insightItems = [
     {title:'Kategori kesehatan',text:comparisonCategory},
@@ -2366,29 +2366,29 @@ function renderDatabaseAnalytics(){
     {title:'Faktor terkuat',text:strongest
       ? strongest.name + ' memperoleh ' + fmt(strongest.mine) + ' / 5.'
       : 'Skor faktor belum tersedia.'}
-  ].map(item => '<li class="cmp-insight-item"><b>'+koyoEscape(item.title)+'</b><span>'+koyoEscape(item.text)+'</span></li>').join('');
+  ].map(item => '<li class="cmp-insight-item"><b>'+vistraEscape(item.title)+'</b><span>'+vistraEscape(item.text)+'</span></li>').join('');
   const rankRowsHtml=rankingRows.length?rankingRows.map((u,i)=>{
     const foundRank=sortedAll.findIndex(x=>String(x.id)===String(u.id));
     const displayRank=foundRank>=0?foundRank+1:'—';
     const mineClass=me&&String(u.id)===String(me.id)?' mine':'';
     const mineTag=me&&String(u.id)===String(me.id)?'<span class="cmp-tag-mine">UMKM Anda</span>':'';
-    return '<div class="cmp-rank-row'+mineClass+'"><span class="cmp-rank-no">'+displayRank+'</span><span class="cmp-rank-name">'+koyoEscape(u.nama)+mineTag+'</span><span class="cmp-rank-bar"><i style="width:'+Math.max(0,Math.min(100,(Number(u.skor||0)/100)*100))+'%"></i></span><b>'+fmt(u.skor==null?null:Number(u.skor)/20)+'</b></div>';
+    return '<div class="cmp-rank-row'+mineClass+'"><span class="cmp-rank-no">'+displayRank+'</span><span class="cmp-rank-name">'+vistraEscape(u.nama)+mineTag+'</span><span class="cmp-rank-bar"><i style="width:'+Math.max(0,Math.min(100,(Number(u.skor||0)/100)*100))+'%"></i></span><b>'+fmt(u.skor==null?null:Number(u.skor)/20)+'</b></div>';
   }).join(''):'<div class="cmp-empty">Belum ada data pembanding.</div>';
   const leadText=leading&&!isDisplayedTie(leading.gap)
-    ? 'Faktor <b>'+koyoEscape(leading.name)+'</b> unggul '+fmt(Math.abs(leading.gap))+' poin dari rata-rata pembanding.'
+    ? 'Faktor <b>'+vistraEscape(leading.name)+'</b> unggul '+fmt(Math.abs(leading.gap))+' poin dari rata-rata pembanding.'
     : 'Belum ada faktor yang terbaca lebih tinggi dari pembanding.';
   const focusText=!focus ? 'Selisih skor per faktor belum dapat dihitung.'
     : focus.gap >= 0 || isDisplayedTie(focus.gap) ? 'Semua faktor yang dapat dibandingkan setara atau lebih tinggi pada presisi tampilan.'
-    : 'Faktor <b>'+koyoEscape(focus.name)+'</b> tertinggal '+fmt(Math.abs(focus.gap))+' poin dari rata-rata pembanding.';
+    : 'Faktor <b>'+vistraEscape(focus.name)+'</b> tertinggal '+fmt(Math.abs(focus.gap))+' poin dari rata-rata pembanding.';
   const factorMissing=availableFactorRows.filter(r=>r.mine==null||r.peer==null).map(r=>r.name);
-  const factorNote=factorMissing.length?'<div class="cmp-note-soft">Sebagian faktor belum memiliki data pembanding lengkap: <b>'+koyoEscape(factorMissing.join(', '))+'</b>. Grafik tetap ditampilkan menggunakan data yang tersedia.</div>':'';
+  const factorNote=factorMissing.length?'<div class="cmp-note-soft">Sebagian faktor belum memiliki data pembanding lengkap: <b>'+vistraEscape(factorMissing.join(', '))+'</b>. Grafik tetap ditampilkan menggunakan data yang tersedia.</div>':'';
 
   page.innerHTML=''+
-   '<div class="page-header"><div><h1>Perbandingan</h1><p>'+heroText+'</p></div><span class="cmp-scale">'+(AppState.leaderboardPeriod?koyoEscape(AppState.leaderboardPeriod):'Skala 0–5')+'</span></div>'+
+   '<div class="page-header"><div><h1>Perbandingan</h1><p>'+heroText+'</p></div><span class="cmp-scale">'+(AppState.leaderboardPeriod?vistraEscape(AppState.leaderboardPeriod):'Skala 0–5')+'</span></div>'+
    '<div class="cmp-kpis">'+
-    '<div class="cmp-kpi green"><span>Skor UMKM Anda</span><b>'+fmt(myScore)+'</b><small>'+(me?koyoEscape(me.nama):'Belum ada UMKM aktif')+'</small></div>'+
-    '<div class="cmp-kpi amber"><span>'+koyoEscape(benchmarkLabel)+'</span><b>'+fmt(benchmarkMean)+'</b><small>'+(benchmarkPeers.length||0)+' UMKM pembanding</small></div>'+
-    '<div class="cmp-kpi violet"><span>Selisih skor</span><b>'+gapText+'</b><small>'+koyoEscape(gapExplain)+'</small></div>'+
+    '<div class="cmp-kpi green"><span>Skor UMKM Anda</span><b>'+fmt(myScore)+'</b><small>'+(me?vistraEscape(me.nama):'Belum ada UMKM aktif')+'</small></div>'+
+    '<div class="cmp-kpi amber"><span>'+vistraEscape(benchmarkLabel)+'</span><b>'+fmt(benchmarkMean)+'</b><small>'+(benchmarkPeers.length||0)+' UMKM pembanding</small></div>'+
+    '<div class="cmp-kpi violet"><span>Selisih skor</span><b>'+gapText+'</b><small>'+vistraEscape(gapExplain)+'</small></div>'+
     '<div class="cmp-kpi blue"><span>Posisi Anda</span><b>'+(benchmarkRank&&allPeers.length?('#'+benchmarkRank):'–')+'</b><small>'+(percentile==null?(benchmarkRank?'Peringkat komparatif tersedia setelah ada UMKM pembanding.':'Peringkat tampil setelah evaluasi valid tersedia.'):'Persentil '+percentile+'% dari data tervalidasi.')+'</small></div>'+
    '</div>'+
    '<div class="cmp-benchmark-grid bento-grid">'+
@@ -2396,14 +2396,14 @@ function renderDatabaseAnalytics(){
     '<section class="cmp-benchmark-panel"><div class="cmp-bench-head"><div><h3>Konteks pembanding</h3></div></div><ul class="cmp-insight-list">'+insightItems+'</ul></section>'+
    '</div>'+
    '<div class="cmp-double-grid bento-grid">'+
-    '<section class="cmp-panel cmp-factor-panel"><div class="cmp-panel-head"><div><h3>Perbandingan enam faktor kesehatan</h3><p>Garis utuh menandai UMKM Anda. Garis putus-putus menandai rata-rata pembanding.</p></div></div><div class="plot plot-radar">'+(availableFactorRows.length && typeof Chart !== 'undefined'?'<canvas id="koyo-benchmark-radar" role="img" aria-label="Perbandingan skor enam faktor pada skala 0 sampai 5"></canvas>':availableFactorRows.length?'<p class="plot-empty">Buka rincian untuk membaca skor setiap faktor.</p>':'<p class="plot-empty">Skor faktor belum tersedia.</p>')+'</div>'+compareFactors+factorTable+factorNote+'</section>'+
+    '<section class="cmp-panel cmp-factor-panel"><div class="cmp-panel-head"><div><h3>Perbandingan enam faktor kesehatan</h3><p>Garis utuh menandai UMKM Anda. Garis putus-putus menandai rata-rata pembanding.</p></div></div><div class="plot plot-radar">'+(availableFactorRows.length && typeof Chart !== 'undefined'?'<canvas id="vistra-benchmark-radar" role="img" aria-label="Perbandingan skor enam faktor pada skala 0 sampai 5"></canvas>':availableFactorRows.length?'<p class="plot-empty">Buka rincian untuk membaca skor setiap faktor.</p>':'<p class="plot-empty">Skor faktor belum tersedia.</p>')+'</div>'+compareFactors+factorTable+factorNote+'</section>'+
     '<section class="cmp-benchmark-panel"><div class="cmp-bench-head"><div><h3>Arah tindak lanjut</h3></div></div><div class="cmp-factor-cards"><div class="cmp-factor-card good"><h4>Keunggulan untuk dipertahankan</h4><p>'+leadText+'</p></div><div class="cmp-factor-card warn"><h4>Fokus pengembangan</h4><p>'+focusText+'</p></div></div></section>'+
    '</div>'+
-    '<section class="cmp-panel cmp-ranking"><div class="cmp-panel-head"><div><h3>Peringkat UMKM</h3><p>Posisi lima teratas pada data tervalidasi. Jika UMKM Anda di luar lima besar, tetap ditampilkan sebagai pembanding.</p></div><span class="cmp-count">'+sortedAll.length+' UMKM</span></div><div class="cmp-rank-list">'+rankRowsHtml+'</div><div class="cmp-extremes"><div><small>Skor tertinggi</small><b>'+(sortedAll.length>0&&topPerformer?koyoEscape(topPerformer.nama):'Belum ada data tervalidasi')+'</b></div><div><small>Dasar pembanding</small><b>'+koyoEscape(benchmarkLabel)+'</b></div></div></section>';
+    '<section class="cmp-panel cmp-ranking"><div class="cmp-panel-head"><div><h3>Peringkat UMKM</h3><p>Posisi lima teratas pada data tervalidasi. Jika UMKM Anda di luar lima besar, tetap ditampilkan sebagai pembanding.</p></div><span class="cmp-count">'+sortedAll.length+' UMKM</span></div><div class="cmp-rank-list">'+rankRowsHtml+'</div><div class="cmp-extremes"><div><small>Skor tertinggi</small><b>'+(sortedAll.length>0&&topPerformer?vistraEscape(topPerformer.nama):'Belum ada data tervalidasi')+'</b></div><div><small>Dasar pembanding</small><b>'+vistraEscape(benchmarkLabel)+'</b></div></div></section>';
 
   const radarMine=factorKeys.map(key=>me?.scores?.[key]??null);
   const radarPeer=factorKeys.map(key=>factorMean(key));
-  koyoChart('koyo-benchmark-radar','radar',factorNames,[
+  vistraChart('vistra-benchmark-radar','radar',factorNames,[
    {label:'UMKM Anda',data:radarMine,borderColor:'#5146D8',backgroundColor: context => scoreGradient(context,'rgba(81,70,216,.06)','rgba(81,70,216,.23)',true),pointBackgroundColor:'#5146D8',pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:4,borderWidth:3,tension:.2},
    {label:benchmarkLabel,data:radarPeer,borderColor:'#646575',borderDash:[6,4],backgroundColor:'transparent',pointBackgroundColor:'#646575',pointStyle:'rectRot',pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:4,borderWidth:2,tension:.2}
   ],{
@@ -2423,11 +2423,11 @@ function renderDatabaseAnalytics(){
       const message = row.gap == null ? `${row.name}. Data kedua sisi belum lengkap.` :
         `${row.name}. ${isDisplayedTie(row.gap) ? 'Setara pada presisi tampilan.' : 'Selisih ' + (row.gap>0?'+':'') + fmt(row.gap) + ' poin.'}`;
       const metric = (label,value) => `<span><span>${label}</span><i style="--factor-value:${value == null ? 0 : Math.max(0,Math.min(1,value/5))}"></i><b>${fmt(value)}</b></span>`;
-      target.innerHTML = metric('UMKM Anda',row.mine) + metric('Pembanding',row.peer) + '<p>'+koyoEscape(message)+'</p>';
+      target.innerHTML = metric('UMKM Anda',row.mine) + metric('Pembanding',row.peer) + '<p>'+vistraEscape(message)+'</p>';
       window.VistraLiving?.chartReading(target);
       window.VistraLiving?.explain(message);
       if (typeof Chart !== 'undefined') {
-        const radar = Chart.getChart('koyo-benchmark-radar');
+        const radar = Chart.getChart('vistra-benchmark-radar');
         const index = factorKeys.indexOf(row.key);
         radar?.setActiveElements([row.mine,row.peer].flatMap((value,datasetIndex) => value == null ? [] : [{datasetIndex,index}]));
         radar?.update('none');
@@ -2446,7 +2446,7 @@ function renderDatabaseNotifications(){
  }
  const parse=t=>{const d=new Date(String(t||'').replace(' ','T'));return isNaN(d)?null:d;};
  if (AppState.loadError) {
-  page.innerHTML = '<div class="page-header"><h1>Notifikasi</h1></div><div class="card" role="status">Notifikasi gagal dimuat. '+koyoEscape(AppState.loadError)+'</div>';
+  page.innerHTML = '<div class="page-header"><h1>Notifikasi</h1></div><div class="card" role="status">Notifikasi gagal dimuat. '+vistraEscape(AppState.loadError)+'</div>';
   return;
  }
  const rows=[...(AppState.umkmData||[])].sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal))).slice(0,20);
@@ -2481,15 +2481,15 @@ function renderDatabaseNotifications(){
    const d=parse(u.tanggal),lbl=dayLabel(d);
    if (lbl !== cur) {
     if (cur !== null) list += '</ul>';
-    list += '<h2 class="nt-day">'+koyoEscape(lbl)+'</h2><ul class="nt-list">';
+    list += '<h2 class="nt-day">'+vistraEscape(lbl)+'</h2><ul class="nt-list">';
     cur = lbl;
    }
    const sc=u.skor==null || !Number.isFinite(Number(u.skor)) ? '—' : displayScore(Math.round(Number(u.skor)*10)/10) + ' / 100';
    const jam=d?pad(d.getHours())+':'+pad(d.getMinutes()):'';
    const r=rel(d);
-   const meta=[u.sektor,u.lokasi].filter(x=>x&&x!=='-').map(koyoEscape).join(' · ');
+   const meta=[u.sektor,u.lokasi].filter(x=>x&&x!=='-').map(vistraEscape).join(' · ');
    list+='<li class="nt-item"><span class="nt-av" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M7 4h8l4 4v12H5V4zm7 0v5h5M8 13h8m-8 4h5"/></svg></span>'+
-    '<div class="nt-main"><div class="nt-title"><b>'+koyoEscape(u.nama)+'</b> mengirim evaluasi'+(u.category?' · '+koyoEscape(u.category):'')+'</div>'+
+    '<div class="nt-main"><div class="nt-title"><b>'+vistraEscape(u.nama)+'</b> mengirim evaluasi'+(u.category?' · '+vistraEscape(u.category):'')+'</div>'+
     '<div class="nt-meta">'+(meta||'Detail usaha belum tersedia')+'</div></div>'+
     '<div class="nt-side"><span class="v-status nt-score v-status--'+healthTone(u.category)+'">'+sc+'</span><span class="nt-time">'+jam+(jam&&r?' · ':'')+r+'</span></div></li>';
   });
@@ -2501,6 +2501,6 @@ function renderDatabaseNotifications(){
   '<div class="nt-layout"><div class="nt-card">'+list+'</div><aside class="nt-stats" aria-label="Ringkasan aktivitas">'+
    '<div class="nt-stat"><small>Total evaluasi</small><b>'+rows.length+'</b></div>'+
    '<div class="nt-stat"><small>Rata-rata skor</small><b>'+(avg===null?'—':displayScore(avg) + ' / 100')+'</b></div>'+
-   '<div class="nt-stat"><small>Evaluasi terakhir</small><b class="sm">'+(last?koyoEscape(dayLabel(last)+', '+pad(last.getHours())+':'+pad(last.getMinutes())):'–')+'</b></div>'+
+   '<div class="nt-stat"><small>Evaluasi terakhir</small><b class="sm">'+(last?vistraEscape(dayLabel(last)+', '+pad(last.getHours())+':'+pad(last.getMinutes())):'–')+'</b></div>'+
   '</aside></div></div>';
 }

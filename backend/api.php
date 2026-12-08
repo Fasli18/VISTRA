@@ -2,7 +2,7 @@
 
 /**
 
- * KoyoUMKM API - Model A (single API file)
+ * VISTRA API - Model A (single API file)
 
  * Requires: php/config.php, php/db.php, php/validator.php
 
@@ -499,7 +499,7 @@ function invitationDecryptCode(?string $encoded): ?string {
 
         if (strlen($email)>180 || !filter_var($email,FILTER_VALIDATE_EMAIL)) apiOut(false,null,'Masukkan email pegawai yang valid.',422);
 
-        $raw='KOYO-'.strtoupper(bin2hex(random_bytes(4))); $days=max(1,min(30,(int)($b['valid_days']??7)));
+        $raw='VSTRA-'.strtoupper(bin2hex(random_bytes(4))); $days=max(1,min(30,(int)($b['valid_days']??7)));
 
         $pdo=DB::pdo();
         $pdo->beginTransaction();

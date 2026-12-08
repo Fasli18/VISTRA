@@ -1,5 +1,5 @@
 /**
- * KoyoUMKM - Frontend API Client
+ * VISTRA - Frontend API Client
  * Seluruh komunikasi frontend ke backend PHP.
  */
 // Resolve from this script so both /VISTRA/ and domain-root installs work.
@@ -47,12 +47,12 @@ async function apiCall(action, method = 'GET', body = null, token = TokenStore.g
     const publicActions = ['login', 'register', 'umkm_options'];
     if (response.status === 401 && !publicActions.includes(actionName) && token === TokenStore.get()) {
       TokenStore.clearAll();
-      window.dispatchEvent(new Event('koyo:auth-expired'));
+      window.dispatchEvent(new Event('vistra:auth-expired'));
     }
 
     return { ...result, ok: response.ok && result.success === true, status: response.status };
   } catch (error) {
-    console.error('[KoyoUMKM API Error]', error);
+    console.error('[VISTRA API Error]', error);
     return {
       ok: false,
       success: false,

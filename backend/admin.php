@@ -1,6 +1,6 @@
 <?php
 /**
- * KoyoUMKM - Platform Admin Dashboard
+ * VISTRA - Platform Admin Dashboard
  * File terpisah dari halaman Owner dan Pegawai.
  * Letakkan satu folder dengan api.php.
  */
@@ -14,8 +14,8 @@ header('Cache-Control: no-store');
 <title>VISTRA | Platform Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/main.css?v=atlas-2">
-<link rel="stylesheet" href="../css/vistra-studio.css?v=observatorium-1">
+<link rel="stylesheet" href="../css/main.css?v=branding-1">
+<link rel="stylesheet" href="../css/vistra-studio.css?v=branding-1">
 <style>
 .hidden { display:none !important; }
 .logo { display:flex; align-items:center; gap:10px; font-size:1.15rem; font-weight:800; letter-spacing:.06em; }
@@ -229,7 +229,7 @@ tbody tr:hover { background:var(--surface-violet); }
   </div>
  </form>
 </dialog>
-<script src="../js/api.js?v=unified-login-1"></script>
+<script src="../js/api.js?v=branding-1"></script>
 <script>
 const ADMIN_LOGIN_URL = new URL('../?login=1', location.href);
 let currentUser = null, dashboardData = null, umkmTimer = null;
@@ -250,7 +250,7 @@ $('logoutBtn').addEventListener('click', () => {
  AuthAPI.logout();
  returnToLogin();
 });
-window.addEventListener('koyo:auth-expired', returnToLogin);
+window.addEventListener('vistra:auth-expired', returnToLogin);
 $('adminRetry').addEventListener('click', boot);
 
 async function boot() {

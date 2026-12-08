@@ -77,16 +77,16 @@ function setSubmissionCompleteLayout(isComplete) {
   _submissionComplete = Boolean(isComplete);
   const grid = document.querySelector('#page-formdata .form-grid');
   if (grid) {
-    grid.classList.toggle('koyo-submission-complete', _submissionComplete);
-    grid.classList.remove('koyo-submission-loading');
+    grid.classList.toggle('vistra-submission-complete', _submissionComplete);
+    grid.classList.remove('vistra-submission-loading');
   }
 }
 
 function setSubmissionLoadingLayout(isLoading) {
   const grid = document.querySelector('#page-formdata .form-grid');
   if (!grid) return;
-  grid.classList.toggle('koyo-submission-loading', Boolean(isLoading));
-  if (isLoading) grid.classList.remove('koyo-submission-complete');
+  grid.classList.toggle('vistra-submission-loading', Boolean(isLoading));
+  if (isLoading) grid.classList.remove('vistra-submission-complete');
 }
 
 // ── Draft Preview Modal ────────────────────────────────────────
@@ -423,32 +423,32 @@ function renderSubmissionComplete(data = null) {
     : 'Anda mengirim penilaian sebagai Pemilik.';
 
   c.innerHTML = `
-    <section class="koyo-submit-success" aria-labelledby="koyo-submit-title">
-      <div class="koyo-submit-top">
-        <div class="koyo-submit-icon" aria-hidden="true">
+    <section class="vistra-submit-success" aria-labelledby="vistra-submit-title">
+      <div class="vistra-submit-top">
+        <div class="vistra-submit-icon" aria-hidden="true">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
         </div>
-        <h2 id="koyo-submit-title">Evaluasi Berhasil Dikirim</h2>
+        <h2 id="vistra-submit-title">Evaluasi Berhasil Dikirim</h2>
         <p>Terima kasih. Jawaban evaluasi untuk <strong>${escapeFormHTML(name)}</strong> telah tersimpan di sistem VISTRA.</p>
-        <div class="koyo-submit-status"><span></span> Data berhasil disimpan</div>
+        <div class="vistra-submit-status"><span></span> Data berhasil disimpan</div>
       </div>
 
-      <div class="koyo-submit-details">
-        <div class="koyo-submit-detail">
+      <div class="vistra-submit-details">
+        <div class="vistra-submit-detail">
           <div><small>ID evaluasi</small><strong>${submissionId ? '#' + escapeFormHTML(submissionId) : 'Tercatat'}</strong></div>
         </div>
-        <div class="koyo-submit-detail">
+        <div class="vistra-submit-detail">
           <div><small>TANGGAL PENGIRIMAN</small><strong>${escapeFormHTML(dateText)}</strong></div>
         </div>
-        <div class="koyo-submit-detail">
+        <div class="vistra-submit-detail">
           <div><small>PERAN AKUN</small><strong>${roleLabel}</strong></div>
         </div>
-        <div class="koyo-submit-detail">
+        <div class="vistra-submit-detail">
           <div><small>UMKM</small><strong>${escapeFormHTML(name)}</strong></div>
         </div>
       </div>
 
-      <div class="koyo-submit-next">
+      <div class="vistra-submit-next">
         <div>
           <strong>Apa langkah selanjutnya?</strong>
           <p>${nextStep}</p>
@@ -456,8 +456,8 @@ function renderSubmissionComplete(data = null) {
         </div>
       </div>
 
-      <div class="koyo-submit-actions">
-        <button type="button" class="koyo-submit-primary" onclick="navigate('home')">Buka beranda</button>
+      <div class="vistra-submit-actions">
+        <button type="button" class="vistra-submit-primary" onclick="navigate('home')">Buka beranda</button>
       </div>
     </section>`;
 

@@ -75,21 +75,21 @@ input:not([type="checkbox"],[type="radio"],[type="hidden"]),select,textarea {
 input::placeholder,textarea::placeholder { color:var(--ink-muted); opacity:1; }
 input[aria-invalid="true"],select[aria-invalid="true"] { border-color:var(--danger); }
 input[type="checkbox"],input[type="radio"] { accent-color:var(--indigo); }
-.btn-primary,.btn-secondary,.btn-text,.btn-danger,.btn-auth,.kf-btn,.nt-btn,.koyo-submit-primary,
+.btn-primary,.btn-secondary,.btn-text,.btn-danger,.btn-auth,.kf-btn,.nt-btn,.vistra-submit-primary,
 .kadmin-refresh,.kadmin-export,.btn-consult,.hp-cta button,.hp-search button {
   display:inline-flex; align-items:center; justify-content:center; gap:8px;
   min-height:44px; padding:8px 16px; border:1px solid transparent; border-radius:12px;
   font-size:var(--control); font-weight:600; line-height:var(--leading-control); text-align:center; text-decoration:none;
   transition:background-color 120ms ease-out,color 120ms ease-out,border-color 120ms ease-out,box-shadow 120ms ease-out;
 }
-.btn-primary,.btn-auth,.kf-btn-primary,.nt-btn,.koyo-submit-primary,.kadmin-refresh,.kadmin-export,.hp-search button {
+.btn-primary,.btn-auth,.kf-btn-primary,.nt-btn,.vistra-submit-primary,.kadmin-refresh,.kadmin-export,.hp-search button {
   background:var(--indigo); color:var(--on-indigo);
   box-shadow:0 1px 2px rgba(48,37,128,.16);
 }
-:is(.btn-primary,.btn-auth,.kf-btn-primary,.nt-btn,.koyo-submit-primary,.kadmin-refresh,.kadmin-export,.hp-search button):hover:not(:disabled) {
+:is(.btn-primary,.btn-auth,.kf-btn-primary,.nt-btn,.vistra-submit-primary,.kadmin-refresh,.kadmin-export,.hp-search button):hover:not(:disabled) {
   background:var(--indigo-hover); color:var(--on-indigo); box-shadow:0 3px 9px rgba(48,37,128,.18);
 }
-:is(.btn-primary,.btn-auth,.kf-btn-primary,.nt-btn,.koyo-submit-primary,.kadmin-refresh,.kadmin-export,.hp-search button):active:not(:disabled) {
+:is(.btn-primary,.btn-auth,.kf-btn-primary,.nt-btn,.vistra-submit-primary,.kadmin-refresh,.kadmin-export,.hp-search button):active:not(:disabled) {
   background:var(--indigo-active);
 }
 .btn-secondary,.kf-btn-ghost,.btn-consult,.hp-cta button { background:var(--surface); color:var(--ink); border-color:var(--control-line); }

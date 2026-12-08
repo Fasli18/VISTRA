@@ -227,7 +227,7 @@
       button.type = 'button';
       button.addEventListener('click',() => {
         if (page === 'invite') {
-          const input = document.getElementById('koyoInviteEmail');
+          const input = document.getElementById('vistraInviteEmail');
           input?.scrollIntoView({block:'center',behavior:reduced.matches ? 'instant' : 'smooth'});
           input?.focus({preventScroll:true});
         } else {
@@ -579,7 +579,7 @@
   function invitations(box, rows) {
     const host = box?.querySelector('.v3-summary-members');
     teams.get(host)?.update(rows);
-    const panel = box?.querySelector('#koyo-invitation-panel');
+    const panel = box?.querySelector('#vistra-invitation-panel');
     if (!panel) return;
     let link = panel.querySelector('.living-invite-link');
     if (!link) {

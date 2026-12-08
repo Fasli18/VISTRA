@@ -1,5 +1,5 @@
 // ============================================================
-// KOYOUMKM — AUTHENTICATION
+// VISTRA — AUTHENTICATION
 // File: js/auth.js
 // Membutuhkan: js/api.js dan js/main.js
 // ============================================================
@@ -64,7 +64,7 @@ function authNotify(message, type = 'error') {
 
 // Jika backend menolak token saat Dashboard sedang terbuka,
 // hapus sesi lokal dan arahkan pengguna kembali ke Login.
-window.addEventListener('koyo:auth-expired', () => {
+window.addEventListener('vistra:auth-expired', () => {
   if (typeof AuthAPI !== 'undefined') {
     AuthAPI.logout();
   }
@@ -596,7 +596,7 @@ function umkmNameFieldHTML() {
         <input
           type="text"
           id="regName"
-          placeholder="Contoh: Kedai Kopi Koyo"
+          placeholder="Contoh: Kedai Kopi Nusantara"
           autocomplete="organization"
           maxlength="180"
           value="${authEscape(_regTemp.name || '')}"
