@@ -224,7 +224,7 @@ function showView(view) {
 
   if (view === 'dashboard' && AppState.currentUser?.role === 'platform_admin') {
     rememberView('dashboard');
-    location.replace('backend/admin.php?dashboard=1');
+    openPlatformAdmin();
     return;
   }
 

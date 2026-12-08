@@ -1,7 +1,9 @@
 import copy
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from evaluation_event import validate_evaluation
@@ -85,6 +87,15 @@ class EvaluationTests(unittest.TestCase):
     def test_mysql_transactional_snapshot(self):
         import time, shutil
         base=Path('/Applications/XAMPP/xamppfiles');root=Path(__file__).resolve().parents[1]
+        received = []
+        class Ingress(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+                self.send_response(202)
+                self.end_headers()
+            def log_message(self, *args):
+                pass
+
         with tempfile.TemporaryDirectory(prefix='vistra-evaluation-',dir='/private/tmp') as tmp:
             t=Path(tmp);sock=t/'mysql.sock'
             setup=subprocess.run([str(base/'bin/mysql_install_db'),'--no-defaults','--basedir='+str(base),'--datadir='+str(t/'data'),'--auth-root-authentication-method=normal','--skip-test-db'],capture_output=True)
@@ -97,7 +108,7 @@ class EvaluationTests(unittest.TestCase):
                         if sock.exists() and subprocess.run(client+['-e','SELECT 1'],capture_output=True).returncode==0:break
                         time.sleep(.1)
                     else:self.fail('Isolated MySQL not ready')
-                    schema="CREATE DATABASE fixture; USE fixture; CREATE TABLE users(id INT,umkm_id INT,email VARCHAR(180),is_active INT,role VARCHAR(20)); CREATE TABLE umkms(id INT,name VARCHAR(150),owner_user_id INT); CREATE TABLE evaluation_periods(id INT,period_name VARCHAR(180)); INSERT INTO users VALUES(1,3,'owner@example.invalid',1,'owner'),(2,3,'staff@example.invalid',1,'employee'),(3,3,'inactive@example.invalid',0,'employee'),(4,4,'foreign@example.invalid',1,'employee'); INSERT INTO umkms VALUES(3,'Fixture',1); INSERT INTO evaluation_periods VALUES(2,'November');"+(root/'backend/migrations/005_evaluation_email_recipients.sql').read_text()
+                    schema="CREATE DATABASE fixture; USE fixture; CREATE TABLE users(id INT,umkm_id INT,email VARCHAR(180),is_active INT,role VARCHAR(20)); CREATE TABLE umkms(id INT,name VARCHAR(150),owner_user_id INT); CREATE TABLE evaluation_periods(id INT,period_name VARCHAR(180)); CREATE TABLE evaluation_results(id INT,umkm_id INT,status VARCHAR(20)); INSERT INTO users VALUES(1,3,'owner@example.invalid',1,'owner'),(2,3,'staff@example.invalid',1,'employee'),(3,3,'inactive@example.invalid',0,'employee'),(4,4,'foreign@example.invalid',1,'employee'); INSERT INTO umkms VALUES(3,'Fixture',1); INSERT INTO evaluation_periods VALUES(2,'November'); INSERT INTO evaluation_results VALUES(7,3,'published');"+(root/'backend/migrations/005_evaluation_email_recipients.sql').read_text()
                     self.assertEqual(subprocess.run(client,input=schema,text=True,capture_output=True).returncode,0)
                     for name in ['evaluation_webhook.php','register_webhook.php']:shutil.copyfile(root/'backend/php'/name,t/name)
                     (t/'evaluation_webhook.local.php').write_text('<?php return true;')
@@ -109,6 +120,7 @@ class DB {
  static function execute($sql,$p=[]) { $s=self::$db->prepare($sql);$s->execute($p); }
 }
 DB::$db=new PDO('mysql:unix_socket='+SOCKET+';dbname=fixture','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+define('APP_ENV','test');
 require __DIR__.'/evaluation_webhook.php';
 $s=array_fill_keys(['INS','OPS','ECT','OV','LDI','WEQ'],0.7);
 DB::$db->beginTransaction();vistraQueueEvaluation(7,3,2,$s,3.5,'BAIK');DB::$db->commit();
@@ -117,11 +129,28 @@ $r=DB::fetchOne('SELECT COUNT(*) AS n,MIN(payload) AS payload FROM evaluation_em
 if($r['n']!=2||json_decode($r['payload'],true)['score_on_5']!=3.5) exit(2);
 DB::$db->beginTransaction();vistraQueueEvaluation(8,3,2,$s,3.5,'BAIK');DB::$db->rollBack();
 if(DB::fetchOne('SELECT COUNT(*) AS n FROM evaluation_email_recipients')['n']!=2) exit(3);
+if(vistraDispatchEvaluation(7)['recipients']!==['accepted'=>2]) exit(4);
+if(vistraDispatchEvaluation(7)['recipients']!==['accepted'=>2]) exit(5);
+if(DB::fetchOne('SELECT SUM(attempts) AS n FROM evaluation_email_recipients')['n']!=2) exit(6);
 echo 'OK';
 """.replace("'mysql:unix_socket='+SOCKET+';dbname=fixture'",repr('mysql:unix_socket='+str(sock)+';dbname=fixture'))
                     (t/'test.php').write_text(code)
-                    r=subprocess.run([str(base/'bin/php'),str(t/'test.php')],capture_output=True,text=True)
+                    with HTTPServer(('127.0.0.1',0),Ingress) as ingress:
+                        url=f'http://127.0.0.1:{ingress.server_port}/webhook/vistra-register'
+                        (t/'register_webhook.local.php').write_text(
+                            f"<?php return ['url'=>'{url}','secret'=>'{'x'*32}'];")
+                        worker=threading.Thread(target=ingress.serve_forever,daemon=True)
+                        worker.start()
+                        try:
+                            r=subprocess.run([str(base/'bin/php'),'-d','disable_functions=curl_multi_exec',
+                                              str(t/'test.php')],capture_output=True,text=True)
+                        finally:
+                            ingress.shutdown()
+                            worker.join()
                     self.assertEqual((r.returncode,r.stdout),(0,'OK'),r.stderr)
+                    self.assertCountEqual([event['event_id'] for event in received],[
+                        'vistra.evaluation.published:7:local:1','vistra.evaluation.published:7:local:2',
+                    ])
                 finally:
                     subprocess.run([str(base/'bin/mysqladmin'),'--no-defaults','--socket='+str(sock),'-u','root','shutdown'],capture_output=True,timeout=10)
                     try:server.wait(timeout=10)

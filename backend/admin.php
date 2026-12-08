@@ -7,10 +7,6 @@
 declare(strict_types=1);
 
 header('Cache-Control: no-store');
-if (($_GET['dashboard'] ?? '') !== '1') {
-    header('Location: ../?login=1', true, 302);
-    exit;
-}
 ?><!doctype html>
 <html lang="id">
 <head>

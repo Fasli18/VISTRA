@@ -2110,7 +2110,7 @@ async function loadPlatformAdminDashboard(){
  }catch(err){if(notice)notice.textContent='Gagal memuat dashboard: '+(err.message||'Kesalahan tidak diketahui');}
 }
 function filterAdminUmkmFull(q=''){const i=document.getElementById('adminSearchFull');if(i)i.value=q;filterAdminUmkm(q);}
-function renderAdminUsers(stats){const t=document.getElementById('adminUsersContent');if(t)t.innerHTML=`<div class="kadmin-stat-grid"><div><small>Total pemilik</small><strong>${koyoEscape(stats.total_owner??0)}</strong></div><div><small>Total karyawan</small><strong>${koyoEscape(stats.total_employee??0)}</strong></div><div><small>Akun aktif</small><strong>${koyoEscape(stats.active_users??'—')}</strong></div></div><p class="kadmin-muted">Halaman ini menampilkan jumlah akun berdasarkan jenis dan statusnya.</p><p><a class="kadmin-export" href="backend/admin.php?dashboard=1">Buka panel pengelolaan Platform Admin</a></p>`;}
+function renderAdminUsers(stats){const t=document.getElementById('adminUsersContent');if(t)t.innerHTML=`<div class="kadmin-stat-grid"><div><small>Total pemilik</small><strong>${koyoEscape(stats.total_owner??0)}</strong></div><div><small>Total karyawan</small><strong>${koyoEscape(stats.total_employee??0)}</strong></div><div><small>Akun aktif</small><strong>${koyoEscape(stats.active_users??'—')}</strong></div></div><p class="kadmin-muted">Halaman ini menampilkan jumlah akun berdasarkan jenis dan statusnya.</p><p><a class="kadmin-export" href="backend/admin.php">Buka panel pengelolaan Platform Admin</a></p>`;}
 function adminDate(value) {
   if (!value) return '—';
   const date = new Date(String(value).replace(' ', 'T'));
@@ -2145,12 +2145,19 @@ function exportAdminCsv(){const rows=[['UMKM','Owner','Lokasi','Sektor','Status'
 // ═══════════════════════════════════════════════════════════════
 //  INIT DASHBOARD
 // ═══════════════════════════════════════════════════════════════
+function openPlatformAdmin() {
+  location.replace(new URL('admin.php', API_BASE).href);
+}
+
 async function initDashboard() {
+  if (AppState.currentUser?.role === 'platform_admin') {
+    openPlatformAdmin();
+    return;
+  }
   AppState.chartsInit = {};
   await loadUmkmData();
   updateUserDisplay();
-  if (AppState.currentUser?.role === 'platform_admin') { ensurePlatformAdminUI(); navigate('admin'); }
-  else navigate('home');
+  navigate('home');
 }
 
 

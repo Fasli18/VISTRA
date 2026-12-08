@@ -261,11 +261,39 @@ class LifecycleTests(unittest.TestCase):
     def test_execution_review_never_returns_stored_payload(self):
         m,s=self.manager();directory=Path(self.cfg['n8n_data']);directory.mkdir()
         with sqlite3.connect(directory/'database.sqlite') as db:
-            db.executescript('CREATE TABLE workflow_entity(name TEXT,settings TEXT); CREATE TABLE execution_data(payload TEXT);')
-            db.execute('INSERT INTO workflow_entity VALUES(?,?)',('VISTRA - 1. Register (Hermes + Gmail)',json.dumps({'saveDataSuccessExecution':'all','saveDataErrorExecution':'all'})))
+            db.executescript('''
+                CREATE TABLE workflow_entity(id TEXT,name TEXT,active INTEGER,settings TEXT,activeVersionId TEXT);
+                CREATE TABLE workflow_history(workflowId TEXT,versionId TEXT);
+                CREATE TABLE workflow_published_version(workflowId TEXT,publishedVersionId TEXT);
+                CREATE TABLE execution_entity(id INTEGER,workflowId TEXT,mode TEXT,deletedAt TEXT);
+                CREATE TABLE execution_data(payload TEXT);
+            ''')
+            for stage, workflow_id in enumerate(services.VISTRA_WORKFLOWS, 1):
+                version = f'published-{stage}'
+                db.execute('INSERT INTO workflow_entity VALUES(?,?,?,?,?)',(workflow_id,f'Tahap {stage}',1,'{}',version))
+                db.execute('INSERT INTO workflow_history VALUES(?,?)',(workflow_id,version))
+                db.execute('INSERT INTO workflow_published_version VALUES(?,?)',(workflow_id,version))
+            workflow_id = services.VISTRA_WORKFLOWS[0]
+            db.executemany('INSERT INTO execution_entity VALUES(?,?,?,?)',[
+                (197,workflow_id,'webhook',None), (198,workflow_id,'manual',None),
+                (199,workflow_id,'webhook','deleted'),
+            ])
             db.execute('INSERT INTO execution_data VALUES(?)',('SYNTHETIC_SECRET_SENTINEL',))
-        result=m.execution_audit();self.assertFalse(result['safe_no_payload_storage']);self.assertEqual(result['stored_payload_count'],1)
+        container={'Config':{'Env':['EXECUTIONS_DATA_SAVE_ON_ERROR=all','EXECUTIONS_DATA_PRUNE=false']}}
+        result=m.execution_audit(container)
+        self.assertTrue(result['production_history_enabled'])
+        self.assertEqual(result['stored_payload_count'],1)
+        self.assertEqual(result['global_prune'],'false')
+        self.assertEqual(result['workflows'][workflow_id]['last_production_execution_id'],197)
         self.assertNotIn('SYNTHETIC_SECRET_SENTINEL',json.dumps(result))
+        with sqlite3.connect(directory/'database.sqlite') as db:
+            db.execute('UPDATE workflow_entity SET settings=? WHERE id=?',
+                       (json.dumps({'saveDataSuccessExecution':'none'}),workflow_id))
+        self.assertFalse(m.execution_audit(container)['production_history_enabled'])
+        with sqlite3.connect(directory/'database.sqlite') as db:
+            db.execute("UPDATE workflow_entity SET settings='{}' WHERE id=?",(workflow_id,))
+            db.execute('DELETE FROM workflow_published_version WHERE workflowId=?',(workflow_id,))
+        self.assertFalse(m.execution_audit(container)['production_history_enabled'])
     def test_complete_shutdown_stops_desktop_when_unshared(self):
         m,s=self.manager();result=m.stop()
         self.assertTrue(result['stopped']);self.assertFalse(s.ready)

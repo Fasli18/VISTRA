@@ -28,6 +28,17 @@ ORIGIN = 'http://127.0.0.1:8790'
 PUBLIC_ISOLATION_PATHS = ('/', '/ask', '/rest/credentials', '/rest/workflows', '/healthz', '/metrics', '/webhook/vistra-evaluation')
 TRANSIENT_HTTP = (0, 502, 503, 504, 530)
 
+EXECUTION_SETTINGS = {
+    'saveDataSuccessExecution': 'EXECUTIONS_DATA_SAVE_ON_SUCCESS',
+    'saveDataErrorExecution': 'EXECUTIONS_DATA_SAVE_ON_ERROR',
+}
+VISTRA_WORKFLOWS = (
+    '2cac41cd-0f7d-40d8-9c6a-82ff7e43129e',
+    'b46e03a9-781f-4bc6-ae99-0be03741c802',
+    'd627932e-05f6-4cf3-a5b5-4a440e90e3e0',
+    'vistra-reminders-v4',
+)
+
 
 class SafeError(Exception):
     """Only fixed, non-sensitive messages are shown to users."""
@@ -411,18 +422,49 @@ class Supervisor:
             if not keep_docker and not others:self.sys.command(['docker','desktop','stop'],60)
             else:docker_kept=True
         return {'stopped':True,'hosting_changed':False,'database_deleted':False,'docker_kept_running':docker_kept}
-    def execution_audit(self):
+    def execution_audit(self, container=None):
         path=self.path(self.config['n8n_data'])/'database.sqlite'
         if not path.exists():return {'available':False}
+        environment = dict(value.split('=', 1) for value in (container or {}).get('Config', {}).get('Env', []) if '=' in value)
+        def global_setting(key, default):
+            if container is None or environment.get(key + '_FILE'):
+                return None
+            return environment.get(key, default)
+
+        defaults = {key:global_setting(env, 'all') for key,env in EXECUTION_SETTINGS.items()}
+        prune = global_setting('EXECUTIONS_DATA_PRUNE', 'true')
         try:
-            with sqlite3.connect('file:'+str(path)+'?mode=ro',uri=True,timeout=2) as db:
-                rows=db.execute("SELECT name,settings FROM workflow_entity WHERE name='VISTRA - 1. Register (Hermes + Gmail)'").fetchall()
-                settings=json.loads(rows[0][1] or '{}') if rows else {}
-                keys=['saveDataSuccessExecution','saveDataErrorExecution','saveManualExecutions','saveExecutionProgress']
-                return {'available':True,'settings':{k:settings.get(k,'default') for k in keys},'safe_no_payload_storage':settings.get(keys[0])=='none' and settings.get(keys[1])=='none' and settings.get(keys[2]) is False and settings.get(keys[3]) is False,'stored_payload_count':db.execute('SELECT COUNT(*) FROM execution_data').fetchone()[0], 'n8n_directory_private':self.path(self.config['n8n_data']).stat().st_mode&0o077==0}
-        except Exception:return {'available':False}
+            with sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=2) as db:
+                placeholders=','.join('?' for _ in VISTRA_WORKFLOWS)
+                rows=db.execute(f'''
+                    SELECT w.id,w.name,w.settings,
+                           CASE WHEN w.active=1 AND h.versionId IS NOT NULL
+                                     AND p.publishedVersionId=w.activeVersionId THEN 1 ELSE 0 END,
+                           (SELECT MAX(e.id) FROM execution_entity e WHERE e.workflowId=w.id
+                            AND e.deletedAt IS NULL AND e.mode NOT IN ('manual','cli'))
+                    FROM workflow_entity w
+                    LEFT JOIN workflow_history h ON h.versionId=w.activeVersionId AND h.workflowId=w.id
+                    LEFT JOIN workflow_published_version p ON p.workflowId=w.id
+                    WHERE w.id IN ({placeholders})
+                ''',VISTRA_WORKFLOWS)
+                workflows={}
+                for workflow_id,name,value,published,last_execution in rows:
+                    stored=json.loads(value or '{}')
+                    policy={key:stored[key] if stored.get(key) in ('all','none') else defaults[key]
+                            for key in EXECUTION_SETTINGS}
+                    workflows[workflow_id]={'name':name,'published':bool(published),'timezone':stored.get('timezone'),
+                                            'production':policy,'last_production_execution_id':last_execution}
+                saving = len(workflows)==len(VISTRA_WORKFLOWS) and all(
+                    item['published'] and all(value=='all' for value in item['production'].values())
+                    for item in workflows.values()
+                )
+                return {'available':True,'global_production':defaults,'global_prune':prune,
+                        'workflows':workflows,'production_history_enabled':saving,
+                        'stored_payload_count':db.execute('SELECT COUNT(*) FROM execution_data').fetchone()[0]}
+        except (sqlite3.Error, ValueError, TypeError):return {'available':False}
     def status(self):
         out={'docker_ready':self.sys.docker_ready(),'services':{},'hosting_changed':False}
+        c=None
         if out['docker_ready']:
             c=self.sys.inspect(self.config['container']);out['n8n_running']=bool(c and c['State']['Running'])
             try:self.check_main(c);out['n8n_loopback']=True
@@ -446,7 +488,7 @@ class Supervisor:
             known=read_json(self.runtime/'hosting-applied.json').get('webhook_url') or read_json(self.root/'secrets/register-production/connection.local.json').get('webhook_url')
             out['hosting_recorded_url_matches']=known==out['live_base_url']+'/webhook/vistra-register'
         out['hermes_cli_tools_disabled']=self.bridge_tools_disabled()
-        out['execution_security']=self.execution_audit()
+        out['execution_history']=self.execution_audit(c)
         return out
 
 
@@ -470,7 +512,13 @@ def display(result):
     if r.get('live_base_url'):print('URL tunnel aktif: '+r['live_base_url'])
     if 'hosting_recorded_url_matches' in r:print('URL hosting tercatat: '+('cocok' if r['hosting_recorded_url_matches'] else 'perlu diperbarui dengan persetujuan'))
     if any(b.get('restart')!='no' for b in r.get('backup_containers',{}).values()):print('PERHATIAN: restart policy container cadangan belum no; start akan melindunginya.')
-    if not r.get('execution_security',{}).get('safe_no_payload_storage'):print('PERHATIAN: penyimpanan execution n8n perlu ditinjau. Riwayat tidak dihapus.')
+    history=r.get('execution_history',{})
+    if not history.get('available'):
+        print('Riwayat execution n8n belum dapat diperiksa.')
+    elif history['production_history_enabled']:
+        print('Riwayat execution produksi aktif untuk Tahap 1–4.')
+    else:
+        print('PERHATIAN: periksa publikasi workflow dan penyimpanan execution sukses/gagal n8n.')
     if result.get('hosting_update_pending'):print('URL baru disiapkan. Perubahan hosting memerlukan persetujuan SETUJU.')
 
 
