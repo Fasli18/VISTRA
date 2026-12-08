@@ -162,7 +162,7 @@ function logWarnings(int $sid, array $warnings): void {
 
 }
 
-function calculatePeriodResult(int $periodId, int $umkmId): ?array {
+function calculatePeriodResult(int $periodId, int $umkmId, bool $queueEmail = true): ?array {
 
     $period = DB::fetchOne('SELECT * FROM evaluation_periods WHERE id=? AND umkm_id=?', [$periodId,$umkmId]);
 
@@ -234,7 +234,7 @@ function calculatePeriodResult(int $periodId, int $umkmId): ?array {
 
     DB::execute("UPDATE evaluation_periods SET completed_at=NOW() WHERE id=?", [$periodId]);
 
-    if (!$old) vistraQueueEvaluation($rid,$umkmId,$periodId,$scores,$score5,$category);
+    if (!$old && $queueEmail) vistraQueueEvaluation($rid,$umkmId,$periodId,$scores,$score5,$category);
     return ['result_id'=>$rid,'scores'=>$scores,'composite'=>['composite'=>$composite,'scoreOn5'=>$score5,'category'=>$category],
 
         'score_composite'=>$composite,'score_on_5'=>$score5,'health_category'=>$category,'respondent_count'=>count($employees)+1,'employee_count'=>count($employees)];
@@ -248,6 +248,11 @@ $action = (string)($_GET['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
+
+    if (str_starts_with($action, 'admin_')) {
+        require_once __DIR__.'/php/platform_admin.php';
+        platformAdminDispatch($action, $method);
+    }
 
     if ($action === 'pending_reminders') {
         header('Cache-Control: no-store');

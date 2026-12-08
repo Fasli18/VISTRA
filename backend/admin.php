@@ -135,6 +135,37 @@ tbody tr:hover { background:var(--surface-violet); }
 @media (prefers-reduced-motion:reduce) {
   .sidebar { transition:none; }
 }
+.admin-manage-grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(215px,1fr);gap:16px;align-items:stretch;margin-bottom:16px}
+.admin-manage-grid > .panel{margin:0}
+.admin-filter-panel{border-radius:5px 24px 12px 12px}
+.admin-reset-panel{background:var(--lilac);border-radius:24px 5px 12px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.admin-reset-panel p,.admin-dialog-copy{line-height:1.55;color:var(--ink-secondary)}
+.admin-filter{display:grid;grid-template-columns:minmax(140px,2fr) minmax(110px,1fr) minmax(110px,1fr) auto;gap:10px;align-items:end}
+.admin-filter .field{margin:0;min-width:0}
+.admin-filter :is(input,select),.admin-dialog input{display:block;width:100%;min-height:44px;color:var(--ink);background:var(--surface);border:1px solid var(--control-line);border-radius:8px;padding:8px 10px}
+.admin-pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px}
+.admin-pager button:disabled{opacity:.55;cursor:default}
+.admin-action{border:1px solid var(--control-line);border-radius:8px;background:var(--surface);padding:8px 12px;min-height:38px;color:var(--ink)}
+.admin-risk{color:#971F3B;border-color:#BC6275}
+.admin-risk:hover{color:#711128;background:#FFF1F4}
+.admin-risk-solid{background:#971F3B;color:white;border-color:#971F3B}
+.admin-risk-solid:hover{background:#711128;color:white}
+.admin-dialog{width:min(560px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:0;border:1px solid var(--control-line);border-radius:8px 30px 14px 14px;background:var(--surface);color:var(--ink);overflow:auto}
+.admin-dialog::backdrop{background:rgba(32,33,38,.56)}
+.admin-dialog form{margin:0}
+.admin-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 24px;background:var(--lilac)}
+.admin-dialog-head h2{margin:0;font-family:var(--display-face);font-size:clamp(21px,4vw,30px);line-height:1.1}
+.admin-dialog-body{padding:20px 24px}
+.admin-dialog-body dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.admin-dialog-body dl div{padding:10px;border:1px solid var(--line);border-radius:8px;min-width:0;background:var(--surface)}
+.admin-dialog-body dt{color:var(--ink-secondary);font-size:var(--small)}
+.admin-dialog-body dd{margin:4px 0 0;font-weight:700;overflow-wrap:anywhere}
+.admin-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+.admin-dialog-copy+.admin-dialog-copy{margin-top:10px}
+.admin-dialog-copy strong{overflow-wrap:anywhere}
+.admin-dialog-body .notice{margin-top:12px}
+@media(max-width:1050px){.admin-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.admin-manage-grid{grid-template-columns:1fr}.admin-dialog-head,.admin-dialog-body{padding:16px}.admin-filter-panel{border-radius:5px 18px 12px 12px}}
 </style>
 </head>
 <body>
@@ -164,6 +195,7 @@ tbody tr:hover { background:var(--surface-violet); }
  </nav>
  <div class="nav-label">Data usaha</div><nav class="nav">
  <button data-page="umkm"><span class="ico">▤</span>Data UMKM</button>
+ <button data-page="members"><span class="ico" aria-hidden="true">♙</span>Akun pengguna</button>
  </nav>
  <div class="nav-label">Evaluasi</div><nav class="nav">
  <button data-page="evaluations"><span class="ico">◫</span>Hasil evaluasi</button>
@@ -183,7 +215,27 @@ tbody tr:hover { background:var(--surface-violet); }
  <div class="grid-two"><div class="panel"><div class="panel-head"><div><h3>Skor evaluasi terbaru</h3><div class="panel-sub">Skor per UMKM pada skala 0–5</div></div></div><div id="resultChart" class="chart"><div class="loading">Memuat data...</div></div></div><div class="panel"><div class="panel-head"><div><h3>Rata-rata faktor evaluasi</h3><div class="panel-sub">Skor rata-rata faktor pada skala 0–5</div></div></div><div id="factorList" class="factor-list"><div class="loading">Memuat data...</div></div></div></div>
  <div class="panel table-panel"><div class="panel-head"><div><h3>UMKM terbaru</h3><div class="panel-sub">Data UMKM yang terdaftar pada platform</div></div><button class="soft-btn" onclick="showPage('umkm')">Lihat direktori</button></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Nama UMKM</th><th>Pemilik</th><th>Lokasi</th><th>Sektor</th><th>Status</th></tr></thead><tbody id="recentUmkm"><tr><td colspan="5" class="loading">Memuat data...</td></tr></tbody></table></div></div>
  </section>
- <section id="page-umkm" class="section"><div class="page-head"><div><h1 class="page-title">Data UMKM</h1><p class="page-desc">Daftar UMKM yang terdaftar pada VISTRA.</p></div><button class="soft-btn" onclick="loadUmkm()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Direktori UMKM</h3><div class="panel-sub" id="umkmCount">Memuat data...</div></div><div class="table-tools"><input id="umkmSearch" type="search" aria-label="Cari nama UMKM" placeholder="Cari nama UMKM…" oninput="debouncedUmkm()"></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Nama UMKM</th><th>Email pemilik</th><th>Lokasi</th><th>Sektor</th><th>Omzet</th><th>Status</th></tr></thead><tbody id="umkmRows"><tr><td colspan="6" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
+ <section id="page-umkm" class="section"><div class="page-head"><div><h1 class="page-title">Data UMKM</h1><p class="page-desc">Daftar UMKM yang terdaftar pada VISTRA.</p></div><button class="soft-btn" onclick="loadUmkm()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Direktori UMKM</h3><div class="panel-sub" id="umkmCount">Memuat data...</div></div><div class="table-tools"><input id="umkmSearch" type="search" aria-label="Cari nama UMKM" placeholder="Cari nama UMKM…" oninput="debouncedUmkm()"></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Nama UMKM</th><th>Email pemilik</th><th>Lokasi</th><th>Sektor</th><th>Omzet</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="umkmRows"><tr><td colspan="7" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
+ <section id="page-members" class="section">
+  <div class="page-head"><div><h1 class="page-title">Akun pengguna</h1><p class="page-desc">Kelola akses Owner dan Karyawan pada platform.</p></div></div>
+  <div class="admin-manage-grid">
+   <article class="panel admin-filter-panel"><div class="panel-head"><h3>Cari dan filter akun</h3></div>
+    <form class="admin-filter" id="adminAccountFilters">
+     <div class="field"><label for="adminAccountQuery">Email atau nama UMKM</label><input id="adminAccountQuery" name="q" type="search" maxlength="180" placeholder="Cari akun"></div>
+     <div class="field"><label for="adminAccountRole">Peran</label><select id="adminAccountRole" name="role"><option value="">Semua peran</option><option value="owner">Owner</option><option value="employee">Karyawan</option></select></div>
+     <div class="field"><label for="adminAccountActive">Status</label><select id="adminAccountActive" name="active"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select></div>
+     <button class="btn" type="submit">Terapkan</button>
+    </form>
+   </article>
+   <article class="panel admin-reset-panel"><h3>Reset data operasional</h3><p>Hapus seluruh UMKM dan data operasional. Akun Admin, enam faktor, dan 35 pertanyaan tetap tersedia.</p>
+    <button class="admin-action admin-risk" type="button" id="adminResetButton">Tinjau cakupan reset</button>
+   </article>
+  </div>
+  <section class="panel"><div class="panel-head"><h3>Daftar akun</h3><p id="adminAccountTotal" class="panel-sub" role="status"></p></div>
+   <div class="table-wrap" tabindex="0" role="region" aria-label="Daftar akun Owner dan Karyawan"><table><thead><tr><th>Email</th><th>UMKM</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="adminAccountRows"></tbody></table></div>
+   <nav class="admin-pager" aria-label="Halaman daftar akun"><button class="admin-action" id="adminPagePrev" type="button" disabled>Sebelumnya</button><span id="adminPageLabel">Halaman 1</span><button class="admin-action" id="adminPageNext" type="button" disabled>Berikutnya</button></nav>
+  </section>
+ </section>
  <section id="page-evaluations" class="section"><div class="page-head"><div><h1 class="page-title">Hasil evaluasi</h1><p class="page-desc">Hasil evaluasi gabungan yang telah dipublikasikan.</p></div><button class="soft-btn" onclick="loadEvaluations()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Hasil evaluasi</h3><div class="panel-sub">Skor gabungan yang sudah dipublikasikan</div></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>UMKM</th><th>Periode</th><th>Skor (0–5)</th><th>Kategori</th><th>Responden</th><th>Status</th></tr></thead><tbody id="evaluationRows"><tr><td colspan="6" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
  <section id="page-periods" class="section"><div class="page-head"><div><h1 class="page-title">Periode evaluasi</h1><p class="page-desc">Pantau periode evaluasi yang tercatat pada platform.</p></div><button class="soft-btn" onclick="loadPeriods()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3>Daftar Periode</h3><div class="panel-sub">Periode seluruh UMKM yang dapat diakses Platform Admin</div></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>UMKM</th><th>Nama Periode</th><th>Status</th><th>Mulai</th><th>Dibuat</th></tr></thead><tbody id="periodRows"><tr><td colspan="5" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
  <section id="page-leaderboard" class="section"><div class="page-head"><div><h1 class="page-title">Peringkat UMKM</h1><p class="page-desc">Peringkat berdasarkan hasil evaluasi periode terbaru.</p></div><button class="soft-btn" onclick="loadLeaderboard()">↻ Perbarui</button></div><div class="panel table-panel" style="margin-top:0"><div class="panel-head"><div><h3 id="leaderTitle">Peringkat UMKM</h3><div class="panel-sub">UMKM tanpa hasil evaluasi tetap ditampilkan tanpa peringkat.</div></div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabel data platform"><table><thead><tr><th>Peringkat</th><th>Nama UMKM</th><th>Lokasi</th><th>Sektor</th><th>Skor</th><th>Kategori</th><th>Faktor terendah</th></tr></thead><tbody id="leaderRows"><tr><td colspan="7" class="loading">Memuat data...</td></tr></tbody></table></div></div></section>
@@ -193,6 +245,16 @@ tbody tr:hover { background:var(--surface-violet); }
  <section id="page-activity" class="section"><div class="page-head"><div><h1 class="page-title">Aktivitas terbaru</h1><p class="page-desc">Aktivitas yang dapat ditelusuri dari data pendaftaran UMKM, periode, dan hasil evaluasi.</p></div><button class="soft-btn" onclick="loadActivity()">↻ Perbarui</button></div><div class="module-note">Catatan: halaman ini merangkum aktivitas berdasarkan timestamp yang tersedia pada database. Ini bukan audit log perubahan akun atau tindakan administrator.</div><div class="panel"><div id="activityList" class="activity-list"><div class="loading">Memuat aktivitas...</div></div></div></section>
  <div id="globalError" class="error hidden" style="margin-top:18px"></div>
  </div></main></div><div id="toast" class="toast hidden" role="status"></div>
+<dialog id="platformManageDialog" class="admin-dialog" aria-labelledby="platformManageTitle">
+ <form id="platformManageForm">
+  <header class="admin-dialog-head"><h2 id="platformManageTitle"></h2><button id="platformManageClose" class="admin-action" type="button">Tutup</button></header>
+  <div class="admin-dialog-body">
+   <div id="platformManageContent"></div>
+   <div id="platformManageError" class="notice hidden" role="alert"></div>
+   <div id="platformManageActions" class="admin-dialog-actions"></div>
+  </div>
+ </form>
+</dialog>
 <script>
 const API_URL = new URL('api.php', window.location.href).toString();
 let token = localStorage.getItem('koyo_admin_token') || '';
@@ -261,7 +323,7 @@ function showPage(page){document.querySelectorAll('.nav button[data-page]').forE
   button.classList.toggle('active',active);
   if (active) button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
-});document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const target=$('page-'+page);if(!target)return;target.classList.add('active');if(page==='umkm')loadUmkm();if(page==='evaluations')loadEvaluations();if(page==='periods')loadPeriods();if(page==='leaderboard')loadLeaderboard();if(page==='analytics')loadAnalytics();if(page==='activity')loadActivity();if(page==='attention')loadAttention();}
+});document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const target=$('page-'+page);if(!target)return;target.classList.add('active');if(page==='umkm')loadUmkm();if(page==='members')loadAdminAccounts();if(page==='evaluations')loadEvaluations();if(page==='periods')loadPeriods();if(page==='leaderboard')loadLeaderboard();if(page==='analytics')loadAnalytics();if(page==='activity')loadActivity();if(page==='attention')loadAttention();}
 async function loadAll(){ $('globalError').classList.add('hidden');try{dashboardData=await api('dashboard');renderStats(dashboardData.stats||{});renderChart(dashboardData.results||[]);try{const directory=await api('umkm_list','GET',null,true,{limit:6,offset:0,search:''});renderRecent(directory.rows||[])}catch(e){renderRecent([])}await loadFactors();}catch(e){setError(e.message)}}
 function renderStats(s){const items=[['Total UMKM',s.total_umkm,'▤','Terdaftar pada platform'],['UMKM aktif',s.active_umkm,'✓','Status aktif'],['Pemilik',s.total_owner,'♙','Akun pemilik usaha'],['Karyawan',s.total_employee,'♧','Akun karyawan'],['Akun aktif',s.active_users,'●','Pemilik dan karyawan'],['Hasil evaluasi',s.total_evaluations,'◫','Hasil evaluasi tercatat'],['Periode evaluasi',s.total_periods,'◷','Seluruh periode']];$('stats').innerHTML=items.map(([label,value,icon,sub])=>`<article class="stat"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon}</span></div><strong>${num(value)}</strong><small>${sub}</small></article>`).join('')}
 function renderRecent(rows){$('recentUmkm').innerHTML=rows.length?rows.slice(0,6).map(r=>`<tr><td><strong>${esc(r.name||'—')}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Belum ada data UMKM.</td></tr>'}
@@ -285,7 +347,7 @@ function renderChart(rows) {
 }
 const factorNames={INS:'Sumber Daya Kelembagaan',OV:'Nilai Organisasi',LDI:'Keterlibatan Kepemimpinan',WEQ:'Kualitas Lingkungan Kerja',OPS:'Inovasi — Operational Stability',ECT:'Konektivitas Ekonomi'};
 async function loadFactors(){try{const rows=await api('factor_averages');const map={};rows.forEach(r=>map[String(r.factor_key).toUpperCase()]=Number(r.avg_score||0));$('factorList').innerHTML=Object.keys(factorNames).map(k=>{const v=(map[k]||0)*5;return `<div class="factor-row"><b>${factorNames[k]}</b><span>${v.toFixed(2)} / 5</span><div class="track"><i style="width:${Math.max(0,Math.min(100,v/5*100))}%"></i></div></div>`}).join('')}catch(e){$('factorList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
-async function loadUmkm(){const q=$('umkmSearch').value.trim();$('umkmRows').innerHTML='<tr><td colspan="6" class="loading">Memuat data...</td></tr>';try{const d=await api('umkm_list','GET',null,true,{limit:100,offset:0,search:q});$('umkmCount').textContent=`Menampilkan ${num(d.rows?.length||0)} dari ${num(d.total||0)} UMKM`;$('umkmRows').innerHTML=(d.rows||[]).length?d.rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td>${money(r.omzet)}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">UMKM tidak ditemukan.</td></tr>'}catch(e){$('umkmRows').innerHTML=`<tr><td colspan="6" class="error">${esc(e.message)}</td></tr>`}}
+async function loadUmkm(){const q=$('umkmSearch').value.trim();$('umkmRows').innerHTML='<tr><td colspan="7" class="loading">Memuat data...</td></tr>';try{const d=await api('umkm_list','GET',null,true,{limit:100,offset:0,search:q});$('umkmCount').textContent=`Menampilkan ${num(d.rows?.length||0)} dari ${num(d.total||0)} UMKM`;$('umkmRows').innerHTML=(d.rows||[]).length?d.rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td>${money(r.omzet)}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td><td><button class="admin-action" type="button" data-manage-umkm="${Number(r.id)}">Kelola</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">UMKM tidak ditemukan.</td></tr>'}catch(e){$('umkmRows').innerHTML=`<tr><td colspan="7" class="error">${esc(e.message)}</td></tr>`}}
 function debouncedUmkm(){clearTimeout(umkmTimer);umkmTimer=setTimeout(loadUmkm,300)}
 $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){showPage('umkm');$('umkmSearch').value=e.target.value;loadUmkm()}});
 async function loadEvaluations(){ $('evaluationRows').innerHTML='<tr><td colspan="6" class="loading">Memuat data...</td></tr>';try{const d=await api('dashboard');const rows=d.results||[];$('evaluationRows').innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${esc(r.umkm_name||'—')}</strong></td><td>${esc(r.period_name||'—')}</td><td><b>${Number(r.score_on_5||0).toFixed(2)}</b></td><td>${esc(r.health_category||'—')}</td><td>${num(r.respondent_count)}</td><td><span class="pill">${esc(r.status||'published')}</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada hasil evaluasi.</td></tr>'}catch(e){$('evaluationRows').innerHTML=`<tr><td colspan="6" class="error">${esc(e.message)}</td></tr>`}}
@@ -319,5 +381,178 @@ async function loadAttention(){ $('attentionList').innerHTML='<div class="loadin
 async function loadActivity(){ $('activityList').innerHTML='<div class="loading">Memuat aktivitas...</div>';try{const d=await getPlatformSnapshot();const items=[];d.umkms.forEach(u=>{if(u.created_at)items.push({date:u.created_at,icon:'＋',title:'UMKM terdaftar',detail:u.name||'Nama UMKM tidak tersedia'})});d.periods.forEach(p=>{if(p.created_at||p.started_at)items.push({date:p.created_at||p.started_at,icon:'◷',title:'Periode evaluasi dibuat',detail:(p.umkm_name||'UMKM')+' · '+(p.period_name||'Periode')})});(d.dash.results||[]).forEach(r=>{const date=r.calculated_at||r.published_at||r.created_at;if(date)items.push({date,icon:'✓',title:'Hasil evaluasi tercatat',detail:(r.umkm_name||'UMKM')+' · '+(r.period_name||'Periode')+' · '+(Number(r.score_on_5||0).toFixed(2))+'/5'})});items.sort((a,b)=>new Date(String(b.date).replace(' ','T'))-new Date(String(a.date).replace(' ','T')));$('activityList').innerHTML=items.length?items.slice(0,60).map(x=>`<div class="activity-item"><div class="activity-dot">${esc(x.icon)}</div><div><b>${esc(x.title)}</b><small>${esc(x.detail)} · ${esc(x.date)}</small></div></div>`).join(''):'<div class="empty">Belum ada aktivitas bertanggal yang dapat ditampilkan.</div>'}catch(e){$('activityList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 
 if(token)boot();
+let adminAccountPage = 1;
+let adminAccountRequest = 0;
+let adminManageRequest = 0;
+let adminManageTask = null;
+let adminManageBusy = false;
+const adminManageDialog = $('platformManageDialog');
+const roleLabel = role => role === 'owner' ? 'Owner' : 'Karyawan';
+const statusPill = active => Number(active) === 1 ? '<span class="pill">Aktif</span>' : '<span class="pill muted">Nonaktif</span>';
+
+async function loadAdminAccounts(page = 1) {
+ const version = ++adminAccountRequest;
+ const filters = Object.fromEntries(new FormData($('adminAccountFilters')));
+ $('adminAccountRows').innerHTML = '<tr><td colspan="5" class="loading">Memuat akun…</td></tr>';
+ $('adminAccountTotal').textContent = '';
+ $('adminPagePrev').disabled = $('adminPageNext').disabled = true;
+ try {
+  const data = await api('admin_accounts','GET',null,true,{...filters,page});
+  if (version !== adminAccountRequest) return;
+  if (page > 1 && !data.rows.length) return loadAdminAccounts(page - 1);
+  adminAccountPage = data.page;
+  $('adminAccountTotal').textContent = num(data.total) + ' akun ditemukan';
+  $('adminAccountRows').innerHTML = data.rows.map(a => `<tr>
+   <td><strong>${esc(a.email)}</strong></td><td>${esc(a.umkm_name || '—')}</td><td>${roleLabel(a.role)}</td>
+   <td>${statusPill(a.is_active)}</td><td><button class="admin-action" type="button" data-manage-account="${Number(a.id)}">Kelola</button></td></tr>`).join('')
+   || '<tr><td colspan="5" class="empty">Tidak ada akun yang sesuai. Ubah pencarian atau filter.</td></tr>';
+  $('adminPageLabel').textContent = 'Halaman ' + data.page;
+  $('adminPagePrev').disabled = data.page <= 1;
+  $('adminPageNext').disabled = data.page * data.limit >= data.total;
+ } catch (error) {
+  if (version !== adminAccountRequest) return;
+  $('adminAccountRows').innerHTML = `<tr><td colspan="5" class="error">${esc(error.message)}</td></tr>`;
+ }
+}
+
+function managementDetails(items) {
+ return '<dl>' + items.map(([label,value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value ?? '—')}</dd></div>`).join('') + '</dl>';
+}
+
+function managementCounts(counts) {
+ return managementDetails(Object.entries({
+  umkms:'UMKM',owner:'Owner',employee:'Karyawan',invitation_codes:'Undangan',
+  evaluation_periods:'Periode',evaluation_results:'Hasil evaluasi',
+ }).filter(([key]) => key in counts).map(([key,label]) => [label,num(counts[key])]));
+}
+
+function showManagement(title, content, actions = '') {
+ adminManageTask = null;
+ $('platformManageTitle').textContent = title;
+ $('platformManageContent').innerHTML = content;
+ $('platformManageActions').innerHTML = actions;
+ $('platformManageError').classList.add('hidden');
+ if (!adminManageDialog.open) adminManageDialog.showModal();
+ $('platformManageClose').focus();
+}
+
+function managementError(error) {
+ $('platformManageError').textContent = error.message;
+ $('platformManageError').classList.remove('hidden');
+}
+
+function managementConfirm({title,content,expected,label,action,data}) {
+ showManagement(title, content + `<div class="field"><label for="adminConfirmation">Ketik <strong>${esc(expected)}</strong> untuk mengonfirmasi</label>
+  <input id="adminConfirmation" name="confirmation" type="text" autocomplete="off" spellcheck="false" required></div>`,
+ `<button class="soft-btn" type="button" data-manage-cancel>Batal</button><button id="adminConfirm" class="admin-action admin-risk-solid" type="submit" disabled>${label}</button>`);
+ adminManageTask = {action,data};
+ const input = $('adminConfirmation');
+ input.addEventListener('input', () => { $('adminConfirm').disabled = input.value !== expected; });
+}
+
+async function showAccountManagement(id) {
+ const request = ++adminManageRequest;
+ showManagement('Detail akun','<p class="loading">Memuat detail akun…</p>');
+ try {
+  const a = await api('admin_account','GET',null,true,{id});
+  if (!adminManageDialog.open || request !== adminManageRequest) return;
+  const active = Number(a.is_active) === 1;
+  const details = managementDetails([
+   ['Email',a.email],['Peran',roleLabel(a.role)],['UMKM',a.umkm_name],['Status',active ? 'Aktif' : 'Nonaktif'],
+   ['Lokasi',a.lokasi],['Sektor',a.sektor],['Pengiriman evaluasi',num(a.submissions)],['Terdaftar',a.created_at],
+  ]);
+  const danger = a.role === 'employee' ? '<button class="admin-action admin-risk" type="button" id="adminDeleteEmployee">Hapus Karyawan</button>'
+   : (a.umkm_id ? '<button class="admin-action" type="button" id="adminOwnerUmkm">Kelola UMKM</button>' : '');
+  showManagement('Detail akun',details,`<button class="admin-action" type="button" id="adminAccountToggle">${active ? 'Nonaktifkan akun' : 'Aktifkan akun'}</button>${danger}`);
+  $('adminAccountToggle').addEventListener('click', () => {
+   showManagement(active ? 'Nonaktifkan akun' : 'Aktifkan akun',
+    `<p class="admin-dialog-copy"><strong>${esc(a.email)}</strong> ${active ? 'akan kehilangan akses masuk.' : 'akan dapat masuk kembali.'} Riwayat evaluasi tetap tersimpan.</p>`,
+    `<button class="soft-btn" type="button" data-manage-cancel>Batal</button><button id="adminConfirm" class="btn" type="submit">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>`);
+   adminManageTask = {action:'admin_account_status',data:{id,active:!active}};
+  });
+  $('adminDeleteEmployee')?.addEventListener('click', () => managementConfirm({
+   title:'Hapus akun Karyawan',
+   content:'<p class="admin-dialog-copy">Akun, jawaban, dan data undangan terkait akan dihapus. Hasil evaluasi yang terdampak dihitung ulang atau ditarik jika syarat jumlah responden tidak terpenuhi.</p>',
+   expected:a.email,label:'Hapus Karyawan',action:'admin_delete_employee',data:{id},
+  }));
+  $('adminOwnerUmkm')?.addEventListener('click', () => showUmkmManagement(Number(a.umkm_id)));
+ } catch (error) { if (adminManageDialog.open && request === adminManageRequest) managementError(error); }
+}
+
+async function showUmkmManagement(id) {
+ const request = ++adminManageRequest;
+ showManagement('Detail UMKM','<p class="loading">Memuat detail UMKM…</p>');
+ try {
+  const {umkm,counts} = await api('admin_umkm','GET',null,true,{id});
+  if (!adminManageDialog.open || request !== adminManageRequest) return;
+  const details = managementDetails([['UMKM',umkm.name],['Email Owner',umkm.owner_email]]) + managementCounts(counts);
+  showManagement('Detail UMKM',details,'<button class="admin-action admin-risk" type="button" id="adminDeleteUmkm">Hapus UMKM</button>');
+  $('adminDeleteUmkm').addEventListener('click', () => managementConfirm({
+   title:'Hapus UMKM',
+   content:'<p class="admin-dialog-copy">UMKM, akun Owner dan Karyawan, undangan, periode, jawaban, dan hasil evaluasi akan dihapus permanen.</p>' + details,
+   expected:umkm.name,label:'Hapus UMKM',action:'admin_delete_umkm',data:{id},
+  }));
+ } catch (error) { if (adminManageDialog.open && request === adminManageRequest) managementError(error); }
+}
+
+async function showResetManagement() {
+ const request = ++adminManageRequest;
+ showManagement('Reset data operasional','<p class="loading">Memeriksa cakupan reset…</p>');
+ try {
+  const counts = await api('admin_reset_preview');
+  if (!adminManageDialog.open || request !== adminManageRequest) return;
+  const environment = ['localhost','127.0.0.1','[::1]'].includes(location.hostname) ? 'Localhost' : 'Hosting';
+  managementConfirm({
+   title:'Reset data operasional',
+   content:`<p class="admin-dialog-copy">Lingkungan <strong>${environment}</strong>. Semua data operasional yang tercantum akan dihapus permanen. Akun Platform Admin, enam faktor, dan 35 pertanyaan akan tetap tersedia.</p>` + managementCounts(counts),
+   expected:'RESET VISTRA',label:'Reset data operasional',action:'admin_reset',data:{},
+  });
+ } catch (error) { if (adminManageDialog.open && request === adminManageRequest) managementError(error); }
+}
+
+$('adminAccountFilters').addEventListener('submit', event => {event.preventDefault();loadAdminAccounts();});
+$('adminPagePrev').addEventListener('click', () => loadAdminAccounts(adminAccountPage - 1));
+$('adminPageNext').addEventListener('click', () => loadAdminAccounts(adminAccountPage + 1));
+$('adminResetButton').addEventListener('click', showResetManagement);
+$('adminAccountRows').addEventListener('click', event => {
+ const item = event.target.closest('[data-manage-account]');
+ if (item) showAccountManagement(Number(item.dataset.manageAccount));
+});
+$('umkmRows').addEventListener('click', event => {
+ const item = event.target.closest('[data-manage-umkm]');
+ if (item) showUmkmManagement(Number(item.dataset.manageUmkm));
+});
+$('platformManageClose').addEventListener('click', () => adminManageDialog.close());
+adminManageDialog.addEventListener('close', () => { adminManageRequest++; });
+adminManageDialog.addEventListener('cancel', event => { if (adminManageBusy) event.preventDefault(); });
+$('platformManageActions').addEventListener('click', event => {
+ if (event.target.closest('[data-manage-cancel]') && !adminManageBusy) adminManageDialog.close();
+});
+$('platformManageForm').addEventListener('submit', async event => {
+ event.preventDefault();
+ if (!adminManageTask || adminManageBusy || $('adminConfirm').disabled) return;
+ const task = adminManageTask;
+ const confirmation = $('adminConfirmation')?.value;
+ const controls = [$('adminConfirm'),$('platformManageClose'),$('platformManageActions').querySelector('[data-manage-cancel]')].filter(Boolean);
+ adminManageBusy = true;
+ controls.forEach(control => {control.disabled = true;});
+ $('platformManageError').classList.add('hidden');
+ try {
+  const result = await api(task.action,'POST',{...task.data,confirmation});
+  adminManageDialog.close();
+  const message = task.action === 'admin_delete_employee'
+   ? `Akun dihapus. ${num(result.recalculated)} hasil dihitung ulang dan ${num(result.results_removed)} hasil ditarik.`
+   : ({admin_account_status:'Status akun diperbarui.',admin_delete_umkm:'UMKM dan data terkait dihapus.',admin_reset:'Data operasional direset.'})[task.action];
+  toast(message);
+  if ($('page-members').classList.contains('active')) loadAdminAccounts(adminAccountPage);
+  if ($('page-umkm').classList.contains('active')) loadUmkm();
+  loadAll();
+ } catch (error) {
+  managementError(error);
+ } finally {
+  adminManageBusy = false;
+  controls.forEach(control => {control.disabled = false;});
+ }
+});
 </script>
 </body></html>

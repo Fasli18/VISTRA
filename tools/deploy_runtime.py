@@ -24,7 +24,7 @@ js/lib/three/LICENSE js/lib/three/three.core.min.js js/lib/three/three.module.mi
 backend/.htaccess backend/api.php backend/admin.php backend/php/.htaccess
 backend/php/db.php backend/php/validator.php backend/php/security.php
 backend/php/register_webhook.php backend/php/evaluation_webhook.php backend/php/invitation_webhook.php
-backend/php/evaluation_calendar.php backend/php/pending_reminders.php
+backend/php/evaluation_calendar.php backend/php/pending_reminders.php backend/php/platform_admin.php
 '''.split())
 # Public account identifier used ONLY as an anti-misdirection guard.
 # Authentication always uses VISTRA_FTP_USERNAME from GitHub Secrets.
