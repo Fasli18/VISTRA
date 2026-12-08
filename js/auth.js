@@ -222,6 +222,12 @@ function showView(view) {
     view = 'login';
   }
 
+  if (view === 'dashboard' && AppState.currentUser?.role === 'platform_admin') {
+    rememberView('dashboard');
+    location.replace('backend/admin.php?dashboard=1');
+    return;
+  }
+
   const focusWasInView = document.activeElement?.closest('#landing-page,#auth-page,#dashboard-app');
   currentAuthView = view;
   const authMode = view === 'register2' ? 'register' : view;
@@ -425,12 +431,10 @@ function renderLoginForm() {
 
       <h1 class="auth-title">Masuk ke VISTRA</h1>
       <p class="auth-subtitle">
-        Pilih peran untuk membuka ruang kerja dan melihat hasil evaluasi.
+        Masukkan email dan kata sandi akun VISTRA Anda.
       </p>
 
       <form onsubmit="event.preventDefault(); handleLogin();">
-        ${roleCardsHTML()}
-
         <div class="form-group">
           <label class="field-label" for="loginEmail">
             Email akun
@@ -507,11 +511,7 @@ async function handleLogin() {
   let result;
 
   try {
-    result = await AuthAPI.login({
-      email,
-      password,
-      role: selectedRole
-    });
+    result = await AuthAPI.login({ email, password });
   } catch (error) {
     authNotify(
       'Tidak dapat terhubung ke server. Pastikan Apache dan MySQL aktif.'
@@ -524,15 +524,18 @@ async function handleLogin() {
 
   if (!result?.ok) {
     authNotify(
-      result?.message || 'Email, kata sandi, atau peran tidak sesuai.'
+      result?.message || 'Email atau kata sandi tidak sesuai.'
     );
     return;
   }
 
-  AppState.currentUser = authUserData(result.data, {
-    email,
-    role: selectedRole
-  });
+  if (!['platform_admin', 'owner', 'employee'].includes(result.data?.role) || !authHasSession()) {
+    AuthAPI.logout();
+    authNotify('Sesi akun tidak dapat dibuka. Silakan masuk kembali.');
+    return;
+  }
+
+  AppState.currentUser = authUserData(result.data, { email });
 
   authNotify('Berhasil masuk ke VISTRA.', 'success');
   showView('dashboard');
@@ -1444,6 +1447,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
 
+  if (!authHasSession()) await AuthAPI.restoreAdminSession();
   let hasSession = authHasSession();
 
   // Token yang masih tersimpan di browser belum tentu masih valid.
@@ -1456,11 +1460,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const sessionCheck = await DashboardAPI.getMe();
 
-      // Backend requireAuth() mengembalikan HTTP 401 jika token
-      // kosong, rusak, atau sudah kedaluwarsa.
-      if (sessionCheck?.status === 401) {
+      if (sessionCheck?.status === 401 || sessionCheck?.status === 403) {
         AuthAPI.logout();
         hasSession = false;
+      } else if (sessionCheck?.ok) {
+        TokenStore.setUser({ ...AuthAPI.getUser(), ...sessionCheck.data, user_id: sessionCheck.data.id });
       }
     } catch (error) {
       // Jika server sedang tidak dapat dijangkau, jangan hapus token
@@ -1475,8 +1479,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (openEmployeeRegistration()) return;
-  const reminder = new URLSearchParams(location.search).get('evaluasi');
-  let view = ['isi', 'tim', 'hasil', 'dashboard'].includes(reminder) ? (hasSession ? 'dashboard' : 'login') : savedView();
+  const query = new URLSearchParams(location.search);
+  const reminder = query.get('evaluasi');
+  let view = query.get('login') === '1' || ['isi', 'tim', 'hasil', 'dashboard'].includes(reminder)
+    ? (hasSession ? 'dashboard' : 'login')
+    : savedView();
 
   if (view === 'register2') {
     view = 'register';

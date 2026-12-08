@@ -15,12 +15,12 @@ const TokenStore = {
   },
   setUser(user) { localStorage.setItem('nexa_user', JSON.stringify(user)); },
   clearUser() { localStorage.removeItem('nexa_user'); },
-  clearAll() { this.clear(); this.clearUser(); }
+  clearLegacyAdmin() { localStorage.removeItem('koyo_admin_token'); },
+  clearAll() { this.clear(); this.clearUser(); this.clearLegacyAdmin(); }
 };
 
-async function apiCall(action, method = 'GET', body = null) {
+async function apiCall(action, method = 'GET', body = null, token = TokenStore.get()) {
   const headers = { Accept: 'application/json' };
-  const token = TokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== null && method !== 'GET') headers['Content-Type'] = 'application/json';
 
@@ -45,7 +45,7 @@ async function apiCall(action, method = 'GET', body = null) {
 
     const actionName = String(action).split('&')[0];
     const publicActions = ['login', 'register', 'umkm_options'];
-    if (response.status === 401 && !publicActions.includes(actionName)) {
+    if (response.status === 401 && !publicActions.includes(actionName) && token === TokenStore.get()) {
       TokenStore.clearAll();
       window.dispatchEvent(new Event('koyo:auth-expired'));
     }
@@ -67,6 +67,7 @@ const AuthAPI = {
   async register(payload) {
     const response = await apiCall('register', 'POST', payload);
     if (response.ok && response.data?.token) {
+      TokenStore.clearLegacyAdmin();
       TokenStore.set(response.data.token);
       TokenStore.setUser(response.data);
     }
@@ -75,10 +76,23 @@ const AuthAPI = {
   async login(payload) {
     const response = await apiCall('login', 'POST', payload);
     if (response.ok && response.data?.token) {
+      TokenStore.clearLegacyAdmin();
       TokenStore.set(response.data.token);
       TokenStore.setUser(response.data);
     }
     return response;
+  },
+  async restoreAdminSession() {
+    const token = localStorage.getItem('koyo_admin_token');
+    if (!token || TokenStore.get()) return;
+    const result = await apiCall('me', 'GET', null, token);
+    if (result.ok && result.data?.role === 'platform_admin' && !TokenStore.get()) {
+      TokenStore.set(token);
+      TokenStore.setUser({ ...result.data, user_id: result.data.id });
+      TokenStore.clearLegacyAdmin();
+    } else if (result.ok || result.status === 401 || result.status === 403) {
+      TokenStore.clearLegacyAdmin();
+    }
   },
   async umkmOptions() { return apiCall('umkm_options'); },
   logout() { TokenStore.clearAll(); },

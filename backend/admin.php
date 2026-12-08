@@ -5,6 +5,12 @@
  * Letakkan satu folder dengan api.php.
  */
 declare(strict_types=1);
+
+header('Cache-Control: no-store');
+if (($_GET['dashboard'] ?? '') !== '1') {
+    header('Location: ../?login=1', true, 302);
+    exit;
+}
 ?><!doctype html>
 <html lang="id">
 <head>
@@ -16,21 +22,13 @@ declare(strict_types=1);
 <link rel="stylesheet" href="../css/vistra-studio.css?v=observatorium-1">
 <style>
 .hidden { display:none !important; }
-.login-wrap { display:grid; min-height:100dvh; align-items:center; gap:clamp(24px,5vw,80px); padding:clamp(20px,5vw,72px); }
-.login-brand { position:relative; isolation:isolate; display:grid; align-content:space-between; gap:clamp(32px,8vw,100px); padding:clamp(20px,4vw,60px); border-radius:4px 56px 12px 12px; background:var(--lilac); color:var(--ink); overflow:hidden; }
-.admin-login-mark { position:absolute; inset:20% 0 auto; width:100%; z-index:-1; color:#B6A9EE; }
-.brand-logo,.logo { display:flex; align-items:center; gap:10px; font-size:1.15rem; font-weight:800; letter-spacing:.06em; }
+.logo { display:flex; align-items:center; gap:10px; font-size:1.15rem; font-weight:800; letter-spacing:.06em; }
 .brand-mark { background:var(--indigo); color:var(--surface); }
-.brand-copy h2 { font-family:var(--display-face); font-size:clamp(2rem,1.4rem + 2vw,4.4rem); letter-spacing:-.055em; line-height:1.06; max-width:12ch; }
-.brand-copy p,.login-brand footer { color:var(--ink-secondary); }
-.login-card { width:min(100%,520px); margin-inline:auto; padding:clamp(16px,3.2vw,42px); background:var(--surface); border:1px solid var(--line); border-radius:12px; }
-.login-card .sub { margin-top:10px; color:var(--ink-secondary); }
 .field { display:grid; gap:5px; margin-block:18px; }
 .field label { font-size:var(--small); font-weight:700; }
 .btn,.soft-btn,.hamb,.logout { min-height:44px; padding:8px 14px; border-radius:8px; font-weight:700; }
 .btn { background:var(--indigo); color:var(--on-indigo); }
 .btn:hover { background:var(--indigo-hover); }
-.btn.full { width:100%; }
 .notice,.error { padding:12px; border-radius:8px; background:var(--danger-bg); color:var(--danger); }
 .notice { margin-top:12px; }
 
@@ -104,11 +102,6 @@ tbody tr:hover { background:var(--surface-violet); }
 .activity-dot { display:grid; place-items:center; width:34px; height:34px; flex:none; background:var(--lilac); color:var(--on-lilac); border-radius:8px; }
 .activity-item small,.attention-item small { display:block; color:var(--ink-secondary); }
 .module-note { padding:12px; margin-bottom:12px; background:var(--surface-violet); border-radius:8px; }
-@media (min-width:800px) {
-  .login-wrap { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
-  .login-card { grid-area:1/2; }
-  .login-brand { grid-area:1/1; min-height:min(620px,75dvh); align-self:stretch; }
-}
 @media (max-width:910px) {
   .grid-two { grid-template-columns:minmax(0,1fr); }
 }
@@ -121,7 +114,6 @@ tbody tr:hover { background:var(--surface-violet); }
   .hamb { display:block; }
   .admin-menu-close { display:inline-grid; place-items:center; min-width:44px; min-height:44px; margin-left:auto; }
   .mobile-overlay.show { display:block; position:fixed; z-index:6; inset:0; background:var(--scrim); }
-  .login-brand { gap:18px; }
   .stat { flex-basis:calc(46% - 1px); }
   .stat:first-child { flex-basis:100%; }
 }
@@ -169,23 +161,9 @@ tbody tr:hover { background:var(--surface-violet); }
 </style>
 </head>
 <body>
-<main id="loginView" class="login-wrap">
- <section class="login-card" aria-labelledby="admin-login-title">
-  <h1 id="admin-login-title">Masuk sebagai administrator</h1>
-  <p class="sub">Gunakan akun Platform Admin VISTRA untuk membuka ruang kerja.</p>
-  <form id="loginForm">
-   <div class="field"><label for="email">Email administrator</label><input id="email" type="email" autocomplete="username" required placeholder="nama@usaha.com"></div>
-   <div class="field"><label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" required></div>
-   <button type="submit" class="btn full" id="loginBtn">Masuk ke ruang admin</button>
-   <div id="loginError" class="notice hidden" role="alert"></div>
-  </form>
- </section>
- <aside class="login-brand" aria-labelledby="admin-context-title">
-  <svg class="admin-login-mark" viewBox="0 0 460 190" aria-hidden="true"><path d="M-24 67H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217m-500 74H95c85 0 84-52 164-52h217" fill="none" stroke="currentColor" stroke-width="12"/></svg>
-  <div class="brand-logo"><span class="brand-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 32 32"><path d="M3 7h6l7 14L23 7h6L18 28h-4z" fill="currentColor"/><path d="M12 7h8l-4 8z" fill="currentColor" opacity=".48"/></svg></span>VISTRA</div>
-  <div class="brand-copy"><h2 id="admin-context-title">Ruang kendali platform</h2><p>Pantau data UMKM, periode, dan hasil evaluasi.</p></div>
-  <footer>© <?= date('Y') ?> VISTRA · Visi dan Strategi</footer>
- </aside>
+<main id="adminLoading" class="content">
+ <p id="adminLoadingMessage" role="status">Memeriksa sesi Platform Admin…</p>
+ <button id="adminRetry" class="soft-btn hidden" type="button">Coba lagi</button>
 </main>
 <div id="appView" class="app hidden">
  <div class="mobile-overlay" id="overlay" onclick="toggleMenu(false)"></div>
@@ -255,9 +233,9 @@ tbody tr:hover { background:var(--surface-violet); }
   </div>
  </form>
 </dialog>
+<script src="../js/api.js?v=unified-login-1"></script>
 <script>
-const API_URL = new URL('api.php', window.location.href).toString();
-let token = localStorage.getItem('koyo_admin_token') || '';
+const ADMIN_LOGIN_URL = new URL('../?login=1', location.href);
 let currentUser = null, dashboardData = null, umkmTimer = null;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -265,22 +243,49 @@ const num = v => new Intl.NumberFormat('id-ID').format(Number(v || 0));
 const money = v => v === null || v === undefined || v === '' ? '—' : 'Rp ' + num(v);
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
 function setError(msg){$('globalError').textContent=msg;$('globalError').classList.remove('hidden')}
-async function api(action, method='GET', body=null, auth=true, params={}){
- const url=new URL(API_URL);url.searchParams.set('action',action);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- const headers={'Accept':'application/json'};if(body!==null)headers['Content-Type']='application/json';if(auth&&token)headers['Authorization']='Bearer '+token;
- let res;try{res=await fetch(url,{method,headers,body:body===null?undefined:JSON.stringify(body),credentials:'same-origin'});}catch(e){throw new Error('Tidak dapat terhubung ke API. Periksa alamat api.php dan koneksi hosting.');}
- let json;try{json=await res.json()}catch(e){throw new Error('API tidak mengembalikan JSON. Periksa error PHP pada server.')}
- if(!res.ok||json.success!==true)throw new Error(json.message||'Permintaan gagal ('+res.status+').');return json.data;
+async function api(action, method = 'GET', body = null, params = {}) {
+ const query = new URLSearchParams(params).toString();
+ const result = await apiCall(query ? action + '&' + query : action, method, body);
+ if (!result.ok) throw new Error(result.message || 'Permintaan gagal.');
+ return result.data;
 }
-function showLogin(msg=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');if(msg){$('loginError').textContent=msg;$('loginError').classList.remove('hidden')} }
-function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden'); }
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginBtn').textContent='Memeriksa akun...';$('loginError').classList.add('hidden');try{
- const d=await api('login','POST',{email:$('email').value.trim(),password:$('password').value,role:'platform_admin'},false);
- if(!d.token)throw new Error('Token login tidak ditemukan.');if(d.role!=='platform_admin')throw new Error('Akun ini bukan Platform Admin. Role akun: '+d.role);
- token=d.token;localStorage.setItem('koyo_admin_token',token);await boot();
- }catch(err){showLogin(err.message)}finally{$('loginBtn').disabled=false;$('loginBtn').textContent='Masuk ke ruang admin'}});
-$('logoutBtn').addEventListener('click',()=>{token='';currentUser=null;localStorage.removeItem('koyo_admin_token');toggleMenu(false);showLogin();$('password').value=''});
-async function boot(){try{currentUser=await api('me');if(currentUser.role!=='platform_admin')throw new Error('Akses khusus Platform Admin.');$('adminName').textContent=currentUser.email||'Administrator';$('avatar').textContent=(currentUser.email||'A').charAt(0).toUpperCase();showApp();await loadAll()}catch(e){token='';localStorage.removeItem('koyo_admin_token');showLogin(e.message)}}
+function returnToLogin() { location.replace(ADMIN_LOGIN_URL.href); }
+$('logoutBtn').addEventListener('click', () => {
+ AuthAPI.logout();
+ returnToLogin();
+});
+window.addEventListener('koyo:auth-expired', returnToLogin);
+$('adminRetry').addEventListener('click', boot);
+
+async function boot() {
+ if (!TokenStore.get()) {
+  returnToLogin();
+  return;
+ }
+ $('adminRetry').classList.add('hidden');
+ $('adminLoadingMessage').textContent = 'Memeriksa sesi Platform Admin…';
+ const result = await DashboardAPI.getMe();
+ if (result.status === 401 || result.status === 403) {
+  AuthAPI.logout();
+  returnToLogin();
+  return;
+ }
+ if (!result.ok) {
+  $('adminLoadingMessage').textContent = result.message || 'Sesi belum dapat diverifikasi.';
+  $('adminRetry').classList.remove('hidden');
+  return;
+ }
+ if (result.data?.role !== 'platform_admin') {
+  returnToLogin();
+  return;
+ }
+ currentUser = result.data;
+ $('adminName').textContent = currentUser.email || 'Administrator';
+ $('avatar').textContent = (currentUser.email || 'A').charAt(0).toUpperCase();
+ $('adminLoading').classList.add('hidden');
+ $('appView').classList.remove('hidden');
+ await loadAll();
+}
 const adminNarrowScreen = matchMedia('(max-width:760px)');
 const adminContent = document.querySelector('#appView .main');
 function toggleMenu(force) {
@@ -324,7 +329,7 @@ function showPage(page){document.querySelectorAll('.nav button[data-page]').forE
   if (active) button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
 });document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const target=$('page-'+page);if(!target)return;target.classList.add('active');if(page==='umkm')loadUmkm();if(page==='members')loadAdminAccounts();if(page==='evaluations')loadEvaluations();if(page==='periods')loadPeriods();if(page==='leaderboard')loadLeaderboard();if(page==='analytics')loadAnalytics();if(page==='activity')loadActivity();if(page==='attention')loadAttention();}
-async function loadAll(){ $('globalError').classList.add('hidden');try{dashboardData=await api('dashboard');renderStats(dashboardData.stats||{});renderChart(dashboardData.results||[]);try{const directory=await api('umkm_list','GET',null,true,{limit:6,offset:0,search:''});renderRecent(directory.rows||[])}catch(e){renderRecent([])}await loadFactors();}catch(e){setError(e.message)}}
+async function loadAll(){ $('globalError').classList.add('hidden');try{dashboardData=await api('dashboard');renderStats(dashboardData.stats||{});renderChart(dashboardData.results||[]);try{const directory=await api('umkm_list','GET',null,{limit:6,offset:0,search:''});renderRecent(directory.rows||[])}catch(e){renderRecent([])}await loadFactors();}catch(e){setError(e.message)}}
 function renderStats(s){const items=[['Total UMKM',s.total_umkm,'▤','Terdaftar pada platform'],['UMKM aktif',s.active_umkm,'✓','Status aktif'],['Pemilik',s.total_owner,'♙','Akun pemilik usaha'],['Karyawan',s.total_employee,'♧','Akun karyawan'],['Akun aktif',s.active_users,'●','Pemilik dan karyawan'],['Hasil evaluasi',s.total_evaluations,'◫','Hasil evaluasi tercatat'],['Periode evaluasi',s.total_periods,'◷','Seluruh periode']];$('stats').innerHTML=items.map(([label,value,icon,sub])=>`<article class="stat"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon}</span></div><strong>${num(value)}</strong><small>${sub}</small></article>`).join('')}
 function renderRecent(rows){$('recentUmkm').innerHTML=rows.length?rows.slice(0,6).map(r=>`<tr><td><strong>${esc(r.name||'—')}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Belum ada data UMKM.</td></tr>'}
 function renderChart(rows) {
@@ -347,7 +352,7 @@ function renderChart(rows) {
 }
 const factorNames={INS:'Sumber Daya Kelembagaan',OV:'Nilai Organisasi',LDI:'Keterlibatan Kepemimpinan',WEQ:'Kualitas Lingkungan Kerja',OPS:'Inovasi — Operational Stability',ECT:'Konektivitas Ekonomi'};
 async function loadFactors(){try{const rows=await api('factor_averages');const map={};rows.forEach(r=>map[String(r.factor_key).toUpperCase()]=Number(r.avg_score||0));$('factorList').innerHTML=Object.keys(factorNames).map(k=>{const v=(map[k]||0)*5;return `<div class="factor-row"><b>${factorNames[k]}</b><span>${v.toFixed(2)} / 5</span><div class="track"><i style="width:${Math.max(0,Math.min(100,v/5*100))}%"></i></div></div>`}).join('')}catch(e){$('factorList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
-async function loadUmkm(){const q=$('umkmSearch').value.trim();$('umkmRows').innerHTML='<tr><td colspan="7" class="loading">Memuat data...</td></tr>';try{const d=await api('umkm_list','GET',null,true,{limit:100,offset:0,search:q});$('umkmCount').textContent=`Menampilkan ${num(d.rows?.length||0)} dari ${num(d.total||0)} UMKM`;$('umkmRows').innerHTML=(d.rows||[]).length?d.rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td>${money(r.omzet)}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td><td><button class="admin-action" type="button" data-manage-umkm="${Number(r.id)}">Kelola</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">UMKM tidak ditemukan.</td></tr>'}catch(e){$('umkmRows').innerHTML=`<tr><td colspan="7" class="error">${esc(e.message)}</td></tr>`}}
+async function loadUmkm(){const q=$('umkmSearch').value.trim();$('umkmRows').innerHTML='<tr><td colspan="7" class="loading">Memuat data...</td></tr>';try{const d=await api('umkm_list','GET',null,{limit:100,offset:0,search:q});$('umkmCount').textContent=`Menampilkan ${num(d.rows?.length||0)} dari ${num(d.total||0)} UMKM`;$('umkmRows').innerHTML=(d.rows||[]).length?d.rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.owner_email||'—')}</td><td>${esc(r.lokasi||'—')}</td><td>${esc(r.sektor||'—')}</td><td>${money(r.omzet)}</td><td><span class="pill ${Number(r.is_active)===1?'':'muted'}">${Number(r.is_active)===1?'Aktif':'Nonaktif'}</span></td><td><button class="admin-action" type="button" data-manage-umkm="${Number(r.id)}">Kelola</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">UMKM tidak ditemukan.</td></tr>'}catch(e){$('umkmRows').innerHTML=`<tr><td colspan="7" class="error">${esc(e.message)}</td></tr>`}}
 function debouncedUmkm(){clearTimeout(umkmTimer);umkmTimer=setTimeout(loadUmkm,300)}
 $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){showPage('umkm');$('umkmSearch').value=e.target.value;loadUmkm()}});
 async function loadEvaluations(){ $('evaluationRows').innerHTML='<tr><td colspan="6" class="loading">Memuat data...</td></tr>';try{const d=await api('dashboard');const rows=d.results||[];$('evaluationRows').innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${esc(r.umkm_name||'—')}</strong></td><td>${esc(r.period_name||'—')}</td><td><b>${Number(r.score_on_5||0).toFixed(2)}</b></td><td>${esc(r.health_category||'—')}</td><td>${num(r.respondent_count)}</td><td><span class="pill">${esc(r.status||'published')}</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada hasil evaluasi.</td></tr>'}catch(e){$('evaluationRows').innerHTML=`<tr><td colspan="6" class="error">${esc(e.message)}</td></tr>`}}
@@ -357,7 +362,7 @@ async function loadLeaderboard(){ $('leaderRows').innerHTML='<tr><td colspan="7"
 let analyticsCache=null;
 async function getPlatformSnapshot(){
  const [dash,periods,umkm,factors,leader]=await Promise.all([
-  api('dashboard'),api('periods'),api('umkm_list','GET',null,true,{limit:500,offset:0,search:''}),api('factor_averages'),api('leaderboard')
+  api('dashboard'),api('periods'),api('umkm_list','GET',null,{limit:500,offset:0,search:''}),api('factor_averages'),api('leaderboard')
  ]);
  return {dash,periods:periods||[],umkms:umkm.rows||[],factors:factors||[],leader};
 }
@@ -380,7 +385,6 @@ function exportAnalyticsCsv(){if(!analyticsCache){toast('Muat analitik terlebih 
 async function loadAttention(){ $('attentionList').innerHTML='<div class="loading">Memeriksa data...</div>';try{const d=await getPlatformSnapshot();const latestByUmkm={};(d.dash.results||[]).filter(r=>String(r.status||'published').toLowerCase()==='published').forEach(r=>{const id=String(r.umkm_id);if(!latestByUmkm[id])latestByUmkm[id]=r});const latestPeriod={};d.periods.forEach(p=>{const id=String(p.umkm_id);if(!latestPeriod[id]||Number(p.id)>Number(latestPeriod[id].id))latestPeriod[id]=p});const pending=d.umkms.filter(u=>{const p=latestPeriod[String(u.id)];if(!p)return false;const r=latestByUmkm[String(u.id)];return !r||Number(r.period_id)!==Number(p.id)});$('attentionSummary').textContent=`${pending.length} UMKM dari ${d.umkms.length} UMKM memiliki periode terbaru tanpa hasil terpublikasi.`;$('attentionList').innerHTML=pending.length?pending.map(u=>{const p=latestPeriod[String(u.id)];return `<div class="attention-item"><div><b>${esc(u.name||'UMKM')}</b><small>${esc(p?.period_name||'Periode terbaru')} · Status periode: ${esc(p?.status||'—')}</small></div><span class="pill warn">Perlu dipantau</span></div>`}).join(''):'<div class="empty">Tidak ada UMKM yang perlu ditindaklanjuti berdasarkan data periode dan hasil terpublikasi saat ini.</div>'}catch(e){$('attentionList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 async function loadActivity(){ $('activityList').innerHTML='<div class="loading">Memuat aktivitas...</div>';try{const d=await getPlatformSnapshot();const items=[];d.umkms.forEach(u=>{if(u.created_at)items.push({date:u.created_at,icon:'＋',title:'UMKM terdaftar',detail:u.name||'Nama UMKM tidak tersedia'})});d.periods.forEach(p=>{if(p.created_at||p.started_at)items.push({date:p.created_at||p.started_at,icon:'◷',title:'Periode evaluasi dibuat',detail:(p.umkm_name||'UMKM')+' · '+(p.period_name||'Periode')})});(d.dash.results||[]).forEach(r=>{const date=r.calculated_at||r.published_at||r.created_at;if(date)items.push({date,icon:'✓',title:'Hasil evaluasi tercatat',detail:(r.umkm_name||'UMKM')+' · '+(r.period_name||'Periode')+' · '+(Number(r.score_on_5||0).toFixed(2))+'/5'})});items.sort((a,b)=>new Date(String(b.date).replace(' ','T'))-new Date(String(a.date).replace(' ','T')));$('activityList').innerHTML=items.length?items.slice(0,60).map(x=>`<div class="activity-item"><div class="activity-dot">${esc(x.icon)}</div><div><b>${esc(x.title)}</b><small>${esc(x.detail)} · ${esc(x.date)}</small></div></div>`).join(''):'<div class="empty">Belum ada aktivitas bertanggal yang dapat ditampilkan.</div>'}catch(e){$('activityList').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 
-if(token)boot();
 let adminAccountPage = 1;
 let adminAccountRequest = 0;
 let adminManageRequest = 0;
@@ -397,7 +401,7 @@ async function loadAdminAccounts(page = 1) {
  $('adminAccountTotal').textContent = '';
  $('adminPagePrev').disabled = $('adminPageNext').disabled = true;
  try {
-  const data = await api('admin_accounts','GET',null,true,{...filters,page});
+  const data = await api('admin_accounts','GET',null,{...filters,page});
   if (version !== adminAccountRequest) return;
   if (page > 1 && !data.rows.length) return loadAdminAccounts(page - 1);
   adminAccountPage = data.page;
@@ -454,7 +458,7 @@ async function showAccountManagement(id) {
  const request = ++adminManageRequest;
  showManagement('Detail akun','<p class="loading">Memuat detail akun…</p>');
  try {
-  const a = await api('admin_account','GET',null,true,{id});
+  const a = await api('admin_account','GET',null,{id});
   if (!adminManageDialog.open || request !== adminManageRequest) return;
   const active = Number(a.is_active) === 1;
   const details = managementDetails([
@@ -483,7 +487,7 @@ async function showUmkmManagement(id) {
  const request = ++adminManageRequest;
  showManagement('Detail UMKM','<p class="loading">Memuat detail UMKM…</p>');
  try {
-  const {umkm,counts} = await api('admin_umkm','GET',null,true,{id});
+  const {umkm,counts} = await api('admin_umkm','GET',null,{id});
   if (!adminManageDialog.open || request !== adminManageRequest) return;
   const details = managementDetails([['UMKM',umkm.name],['Email Owner',umkm.owner_email]]) + managementCounts(counts);
   showManagement('Detail UMKM',details,'<button class="admin-action admin-risk" type="button" id="adminDeleteUmkm">Hapus UMKM</button>');
@@ -554,5 +558,6 @@ $('platformManageForm').addEventListener('submit', async event => {
   controls.forEach(control => {control.disabled = false;});
  }
 });
+boot();
 </script>
 </body></html>
