@@ -1,4 +1,4 @@
-"""Keep Stage 3 execution data in memory on the existing local n8n SQLite instance."""
+"""Retain Stage 3 execution metadata while keeping invitation payloads in memory."""
 import argparse
 from contextlib import closing
 from pathlib import Path
@@ -22,10 +22,10 @@ BEGIN
     SELECT RAISE(IGNORE);
 END''',
     'vistra_invite_data_update': f'''CREATE TRIGGER vistra_invite_data_update
-BEFORE UPDATE OF data ON execution_data
+AFTER UPDATE OF data ON execution_data
 WHEN {SCOPE} AND NEW.data <> '{EMPTY_DATA}'
 BEGIN
-    SELECT RAISE(ABORT, 'Stage 3 execution data cannot be persisted');
+    UPDATE execution_data SET data = '{EMPTY_DATA}' WHERE "executionId" = NEW."executionId";
 END''',
     'vistra_invite_storage': f'''CREATE TRIGGER vistra_invite_storage
 BEFORE INSERT ON execution_entity
@@ -34,6 +34,14 @@ BEGIN
     SELECT RAISE(ABORT, 'Stage 3 execution privacy requires SQLite storage');
 END''',
 }
+
+
+PREVIOUS_UPDATE = f'''CREATE TRIGGER vistra_invite_data_update
+BEFORE UPDATE OF data ON execution_data
+WHEN {SCOPE} AND NEW.data <> '{EMPTY_DATA}'
+BEGIN
+    SELECT RAISE(ABORT, 'Stage 3 execution data cannot be persisted');
+END'''
 
 
 def history_triggers(db):
@@ -62,6 +70,9 @@ def protect_history(path):
         current = history_triggers(db)
         for name, statement in TRIGGERS.items():
             if name not in current:
+                db.execute(statement)
+            elif name == 'vistra_invite_data_update' and current[name] == PREVIOUS_UPDATE:
+                db.execute('DROP TRIGGER vistra_invite_data_update')
                 db.execute(statement)
             elif current[name] != statement:
                 raise RuntimeError('An existing Stage 3 privacy trigger has an unexpected definition')

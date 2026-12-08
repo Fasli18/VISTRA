@@ -2,6 +2,7 @@
 """Generate the unpublished five-node VISTRA reminder workflow."""
 import json
 from pathlib import Path
+from email_design import COMPONENTS, EXECUTION_HISTORY
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_ID = 'vistra-reminders-v4'
@@ -12,7 +13,7 @@ PROMPT = r"""={{ {prompt:
   JSON.stringify({nama_umkm: $json.umkm_name, sektor: $json.sektor, lokasi: $json.lokasi, periode: $json.period_name}) + ($json.waiting_for_employees ? ' Owner sudah mengirim. Apresiasi kontribusinya dan ajak memantau atau mengingatkan karyawan di Ringkasan UMKM. Jangan minta Owner mengisi ulang.' : ' Owner belum mengirim. Ajak Owner mengisi formulir evaluasi periode ini.')
 } }}"""
 
-HTML = r"""={{ (() => {
+HTML = "={{ (() => {" + COMPONENTS + r"""
   const waiting = $('Pecah Per User').item.json.waiting_for_employees === true;
   const candidates = [$json.response, $json.reply, $json.output, $json.text];
   const valid = candidates.find(value => {
@@ -26,25 +27,18 @@ HTML = r"""={{ (() => {
   const fallback = waiting
     ? 'Terima kasih, pengisian Owner sudah tercatat. Pantau kontribusi tim di Ringkasan UMKM dan ingatkan Karyawan yang belum mengirim evaluasi.'
     : 'Halo Mitra UMKM, evaluasi kesiapan bisnis bulan ini sudah dibuka. Segera lengkapi formulir di dashboard VISTRA.';
-  const url = 'https://vistra-bi.freehosting.dev/?evaluasi=' + (waiting ? 'tim' : 'isi');
-  const button = waiting ? 'Lihat Kontribusi Tim' : 'Isi Evaluasi Sekarang';
-  const escapeHtml = text => text.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const message = escapeHtml((valid || fallback).trim()).replace(/\r?\n/g, '<br>');
-  return `<div style="background:#f4f5f7;padding:36px 16px;font-family:'Segoe UI',Arial,sans-serif;color:#1e293b">
-  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0">
-    <div style="background-color:#5146d8;background-image:linear-gradient(135deg,#5146d8,#382cb0);padding:30px 34px">
-      <span style="background:#4035ab;color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px">VISTRA</span>
-      <h1 style="color:#fff;font-size:22px;margin:12px 0 6px;font-weight:800">Pengingat Evaluasi Bulanan!</h1>
-      <p style="color:#f4f1ff;font-size:13px;margin:0">Pemantauan Kesiapan &amp; Kesehatan Usaha Mitra</p>
-    </div>
-    <div style="padding:30px 34px;font-size:14.5px;line-height:1.75;color:#334155">
-      <div>${message}</div>
-      <div style="text-align:center;margin-top:28px">
-        <a href="${url}" style="display:inline-block;background:#5146d8;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:13px 32px;border-radius:12px">${button}</a>
-      </div>
-    </div>
-  </div>
-</div>`;
+  const url = 'http://localhost/VISTRA/?evaluasi=' + (waiting ? 'tim' : 'isi');
+  const buttonLabel = waiting ? 'Lihat Kontribusi Tim' : 'Isi Evaluasi Sekarang';
+  const recipient = $('Pecah Per User').item.json;
+  return email({
+    heading: waiting ? 'Pantau evaluasi tim' : 'Evaluasi bulanan sudah dibuka',
+    subtitle: esc(recipient.umkm_name) + '<br>' + esc(recipient.period_name),
+    cards: [
+      card(paragraphs(valid || fallback)),
+      card(title(waiting ? 'Pengisian Owner tercatat' : 'Pengisian Owner masih terbuka') +
+        button(buttonLabel, url), waiting ? palette.lime : palette.lilac),
+    ],
+  });
 })() }}"""
 
 
@@ -56,7 +50,7 @@ def workflow():
         {}),
         ('Ambil User Belum Evaluasi', 'httpRequest', 4.2, {
             'method': "={{ $execution.mode === 'production' ? 'POST' : 'GET' }}",
-            'url': 'https://vistra-bi.freehosting.dev/backend/api.php',
+            'url': 'http://host.docker.internal/VISTRA/backend/api.php',
             'authentication': 'genericCredentialType', 'genericAuthType': 'httpHeaderAuth',
             'sendQuery': True, 'queryParameters': {'parameters': [
                 {'name': 'action', 'value': 'pending_reminders'},
@@ -75,10 +69,10 @@ def workflow():
         {'onError': 'continueRegularOutput'}),
         ('Kirim Email Pengingat', 'gmail', 2.2, {
             'authentication': 'oAuth2', 'resource': 'message', 'operation': 'send', 'emailType': 'html',
-            'sendTo': "={{ $('Pecah Per User').item.json.send_allowed ? $('Pecah Per User').item.json.email : '' }}",
+            'sendTo': "={{ $execution.mode === 'production' && $('Pecah Per User').item.json.send_allowed === true ? $('Pecah Per User').item.json.email : '' }}",
             'subject': 'Pengingat Evaluasi Bulanan VISTRA Sudah Dibuka!',
             'message': HTML, 'options': {'appendAttribution': False}},
-        {'disabled': True}),
+        {}),
     ]
     nodes = [
         dict(id=SCHEDULE_NODE_ID if index == 0 else f'vistra-reminder-{index}',
@@ -93,8 +87,7 @@ def workflow():
         'connections': {a['name']: {'main': [[{'node': b['name'], 'type': 'main', 'index': 0}]]}
                         for a, b in zip(nodes, nodes[1:])},
         'settings': {'timezone': 'Asia/Jakarta', 'executionOrder': 'v1',
-                     'saveDataSuccessExecution': 'none', 'saveDataErrorExecution': 'none',
-                     'saveManualExecutions': False, 'saveExecutionProgress': False},
+                     **EXECUTION_HISTORY},
         'pinData': {},
     }
 

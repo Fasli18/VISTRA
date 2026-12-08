@@ -76,11 +76,12 @@ class AutomationTests(unittest.TestCase):
             self.assertEqual(self.send(bad)[0],422)
         self.assertEqual(self.send(dict(event(),email='other@example.invalid'))[0],403)
 
-    def test_dedup_conflict_and_recipient_rate_limit(self):
+    def test_dedup_conflict_and_owner_email_reuse(self):
         self.assertEqual(self.send(),(202,{'status':'queued'}))
         self.assertEqual(self.send(),(202,{'status':'duplicate'}))
         self.assertEqual(self.send(dict(event(),sektor='Ritel'))[0],409)
-        self.assertEqual(self.send(event(2))[0],429)
+        for uid in (2, 3, 4):
+            self.assertEqual(self.send(event(uid)), (202, {'status': 'queued'}))
         # Restart Store against same DB: dedup persists.
         self.assertEqual(Store(self.store.path,self.key).enqueue(event())[1],'duplicate')
 
@@ -111,7 +112,9 @@ foreach ([['https://hooks.example.org/webhook/vistra-register',false,true],
 }
 if (vistraNotifyOwnerRegistered(1,1,'fixture@example.invalid','SUBURB Fixture','Kuliner')['status']!=='disabled') exit(3);
 '''
-        result = subprocess.run(['php','-r',code,str(ROOT/'backend/php/register_webhook.php')],capture_output=True,text=True)
+        helper = self.root/'register_webhook.php'
+        shutil.copyfile(ROOT/'backend/php/register_webhook.php', helper)
+        result = subprocess.run(['php','-r',code,str(helper)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_workflow_expressions_and_ai_privacy(self):
@@ -128,9 +131,9 @@ try{expr(w.nodes[1].parameters.jsonBody,{body:{...body,password:'fixture-passwor
 const formatReply = new Function('$json', '$', w.nodes[2].parameters.jsCode);
 const lookup = () => ({first: () => ({json: {body}})});
 const m=w.nodes[3].parameters;
-if(m.emailType!=='text'||m.options.senderName)throw Error('Send-only scope configuration');
+if(m.emailType!=='html'||m.options.senderName)throw Error('Send-only scope configuration');
 const [formatted] = formatReply({reply:'Satu.\n\nDua.\n\nTiga.\n\nTim VISTRA'}, lookup);
-if(expr(m.message,formatted.json)!=='Satu.\n\nDua.\n\nTiga.\nTim VISTRA'||expr(m.sendTo,formatted.json)!==body.email)throw Error('Reply mismatch');
+if(!['Satu.','Dua.','Tiga.','Tim VISTRA','<table'].every(text=>expr(m.message,formatted.json).includes(text))||expr(m.sendTo,formatted.json)!==body.email)throw Error('Reply mismatch');
 for(const reply of ['',null,'kata '.repeat(221)]){let rejected=false;try{formatReply({reply},lookup);}catch(e){rejected=true;}if(!rejected)throw Error('invalid reply accepted');}
 '''
         result = subprocess.run(['node','-e',code,str(ROOT/'deployment/n8n/vistra-register.json')],capture_output=True,text=True)

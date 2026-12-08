@@ -13,3 +13,7 @@ services:
     # Supply existing environment variables privately; retain encryption key and OAuth editor URL.
     env_file:
       - "${N8N_PRIVATE_ENV_FILE:?Use a private file outside Git}"
+    environment:
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: all
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_PRUNE: "false"

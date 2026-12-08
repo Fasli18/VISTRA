@@ -25,6 +25,11 @@ function vistraRegisterWebhookUrlAllowed(string $url, bool $allowLocal, string $
     return !filter_var($host, FILTER_VALIDATE_IP) || (bool)filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
 }
 
+function vistraEmailSiteUrl(): string {
+    $local = defined('APP_ENV') && in_array(APP_ENV, ['local', 'development', 'test'], true);
+    return $local ? 'http://localhost/VISTRA/' : 'https://vistra-bi.freehosting.dev/';
+}
+
 function vistraNotifyOwnerRegistered(int $uid, int $mid, string $email, string $name, string $sector): array {
     try {
         // Optional private settings keep DB/JWT configuration untouched on existing hosting.
@@ -40,7 +45,7 @@ function vistraNotifyOwnerRegistered(int $uid, int $mid, string $email, string $
         if (!vistraRegisterWebhookUrlAllowed($url, $local) || strlen($secret) < 32 || !function_exists('curl_init')) {
             throw new RuntimeException('Webhook configuration invalid');
         }
-        $body = json_encode(vistraRegisterEvent($uid, $mid, $email, $name, $sector), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $body = json_encode(vistraRegisterEvent($uid, $mid, $email, $name, $sector) + ['site_url'=>vistraEmailSiteUrl()], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $timestamp = (string)time();
         $signature = hash_hmac('sha256', $timestamp . '.' . $body, $secret);
         $ch = curl_init($url);

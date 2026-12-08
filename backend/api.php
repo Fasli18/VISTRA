@@ -234,7 +234,7 @@ function calculatePeriodResult(int $periodId, int $umkmId): ?array {
 
     DB::execute("UPDATE evaluation_periods SET completed_at=NOW() WHERE id=?", [$periodId]);
 
-    vistraQueueEvaluation($rid,$umkmId,$periodId,$scores,$score5,$category);
+    if (!$old) vistraQueueEvaluation($rid,$umkmId,$periodId,$scores,$score5,$category);
     return ['result_id'=>$rid,'scores'=>$scores,'composite'=>['composite'=>$composite,'scoreOn5'=>$score5,'category'=>$category],
 
         'score_composite'=>$composite,'score_on_5'=>$score5,'health_category'=>$category,'respondent_count'=>count($employees)+1,'employee_count'=>count($employees)];
@@ -253,10 +253,9 @@ try {
         header('Cache-Control: no-store');
         $settingsFile = __DIR__ . '/php/pending_reminders.local.php';
         $local = in_array(APP_ENV, ['local', 'development', 'test'], true)
-            && in_array(DB_HOST, ['localhost', '127.0.0.1', '::1'], true);
-        $production = APP_ENV === 'production' && DB_NAME === 'if0_43420750_vistra_db'
-            && !in_array(DB_HOST, ['localhost', '127.0.0.1', '::1'], true);
-        if ((!$local && !$production) || !is_file($settingsFile)) {
+            && in_array(DB_HOST, ['localhost', '127.0.0.1', '::1'], true)
+            && DB_NAME === 'vistra_db';
+        if (!$local || !is_file($settingsFile)) {
             apiOut(false, null, 'Endpoint tidak tersedia.', 404);
         }
         $settings = require $settingsFile;
@@ -275,7 +274,7 @@ try {
             header('Allow: ' . $expectedMethod);
             apiOut(false, null, 'Metode tidak diizinkan.', 405);
         }
-        if ($claim && (!$production || ($settings['enabled'] ?? false) !== true)) {
+        if ($claim && ($settings['enabled'] ?? false) !== true) {
             apiOut(false, null, 'Cakupan pengiriman belum dikonfigurasi.', 503);
         }
         require_once __DIR__ . '/php/pending_reminders.php';

@@ -62,8 +62,8 @@ class TestInvitationDelivery(unittest.TestCase):
                 db.execute(save, (row_id, '{}', self.event['email'], 'v1'))
             self.assertEqual(db.execute('SELECT data FROM execution_data ORDER BY executionId').fetchall(),
                              [(EMPTY_DATA,), (self.event['email'],)])
-            with self.assertRaises(sqlite3.IntegrityError):
-                db.execute('UPDATE execution_data SET data=? WHERE executionId=1', (self.event['email'],))
+            db.execute('UPDATE execution_data SET data=? WHERE executionId=1', (self.event['email'],))
+            self.assertEqual(db.execute('SELECT data FROM execution_data WHERE executionId=1').fetchone(), (EMPTY_DATA,))
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute('INSERT INTO execution_entity VALUES (?, ?, ?)', (3, WORKFLOW_ID, 'fs'))
             db.execute('DROP TRIGGER vistra_invite_data_insert')

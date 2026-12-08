@@ -29,6 +29,21 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(s.enqueue(b)[0],202)
             with s.connect() as d:self.assertEqual(d.execute('select count(*) from events').fetchone()[0],2)
 
+    def test_individual_recipient_deduplication(self):
+        base = dict(EVENT, site_url='https://vistra-bi.freehosting.dev/', recipient_role='employee')
+        reactions = [
+            dict(base, recipient_id=21, event_id=EVENT['event_id'] + ':online:21'),
+            dict(base, recipient_id=22, event_id=EVENT['event_id'] + ':online:22', email='other@example.invalid'),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / 'queue.sqlite3', 'x' * 32, hourly_limit=1)
+            for event in reactions:
+                validated = validate_evaluation(event)
+                self.assertEqual(store.enqueue(validated), (202, 'queued'))
+                self.assertEqual(store.enqueue(validated), (202, 'duplicate'))
+            with self.assertRaises(ValueError):
+                validate_evaluation(dict(reactions[0], event_id=reactions[1]['event_id']))
+
     def test_dispatch_uses_separate_workflow_and_never_retries_ambiguous_send(self):
         with tempfile.TemporaryDirectory() as t:
             store=Store(Path(t)/'queue.sqlite3','x'*32);store.enqueue(EVENT)
@@ -82,7 +97,7 @@ class EvaluationTests(unittest.TestCase):
                         if sock.exists() and subprocess.run(client+['-e','SELECT 1'],capture_output=True).returncode==0:break
                         time.sleep(.1)
                     else:self.fail('Isolated MySQL not ready')
-                    schema="CREATE DATABASE fixture; USE fixture; CREATE TABLE users(id INT,email VARCHAR(180),is_active INT,role VARCHAR(20)); CREATE TABLE umkms(id INT,name VARCHAR(150),owner_user_id INT); CREATE TABLE evaluation_periods(id INT,period_name VARCHAR(180)); INSERT INTO users VALUES(1,'owner@example.invalid',1,'owner'); INSERT INTO umkms VALUES(3,'Fixture',1); INSERT INTO evaluation_periods VALUES(2,'November');"+(root/'backend/migrations/002_evaluation_email_outbox.sql').read_text()
+                    schema="CREATE DATABASE fixture; USE fixture; CREATE TABLE users(id INT,umkm_id INT,email VARCHAR(180),is_active INT,role VARCHAR(20)); CREATE TABLE umkms(id INT,name VARCHAR(150),owner_user_id INT); CREATE TABLE evaluation_periods(id INT,period_name VARCHAR(180)); INSERT INTO users VALUES(1,3,'owner@example.invalid',1,'owner'),(2,3,'staff@example.invalid',1,'employee'),(3,3,'inactive@example.invalid',0,'employee'),(4,4,'foreign@example.invalid',1,'employee'); INSERT INTO umkms VALUES(3,'Fixture',1); INSERT INTO evaluation_periods VALUES(2,'November');"+(root/'backend/migrations/005_evaluation_email_recipients.sql').read_text()
                     self.assertEqual(subprocess.run(client,input=schema,text=True,capture_output=True).returncode,0)
                     for name in ['evaluation_webhook.php','register_webhook.php']:shutil.copyfile(root/'backend/php'/name,t/name)
                     (t/'evaluation_webhook.local.php').write_text('<?php return true;')
@@ -90,6 +105,7 @@ class EvaluationTests(unittest.TestCase):
 class DB {
  static $db;
  static function fetchOne($sql,$p=[]) { $s=self::$db->prepare($sql);$s->execute($p);return $s->fetch(PDO::FETCH_ASSOC)?:null; }
+ static function fetchAll($sql,$p=[]) { $s=self::$db->prepare($sql);$s->execute($p);return $s->fetchAll(PDO::FETCH_ASSOC); }
  static function execute($sql,$p=[]) { $s=self::$db->prepare($sql);$s->execute($p); }
 }
 DB::$db=new PDO('mysql:unix_socket='+SOCKET+';dbname=fixture','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
@@ -97,10 +113,10 @@ require __DIR__.'/evaluation_webhook.php';
 $s=array_fill_keys(['INS','OPS','ECT','OV','LDI','WEQ'],0.7);
 DB::$db->beginTransaction();vistraQueueEvaluation(7,3,2,$s,3.5,'BAIK');DB::$db->commit();
 DB::$db->beginTransaction();vistraQueueEvaluation(7,3,2,$s,4.0,'BAIK');DB::$db->commit();
-$r=DB::fetchOne('SELECT COUNT(*) AS n,MIN(payload) AS payload FROM evaluation_email_outbox');
-if($r['n']!=1||json_decode($r['payload'],true)['score_on_5']!=3.5) exit(2);
+$r=DB::fetchOne('SELECT COUNT(*) AS n,MIN(payload) AS payload FROM evaluation_email_recipients');
+if($r['n']!=2||json_decode($r['payload'],true)['score_on_5']!=3.5) exit(2);
 DB::$db->beginTransaction();vistraQueueEvaluation(8,3,2,$s,3.5,'BAIK');DB::$db->rollBack();
-if(DB::fetchOne('SELECT COUNT(*) AS n FROM evaluation_email_outbox')['n']!=1) exit(3);
+if(DB::fetchOne('SELECT COUNT(*) AS n FROM evaluation_email_recipients')['n']!=2) exit(3);
 echo 'OK';
 """.replace("'mysql:unix_socket='+SOCKET+';dbname=fixture'",repr('mysql:unix_socket='+str(sock)+';dbname=fixture'))
                     (t/'test.php').write_text(code)

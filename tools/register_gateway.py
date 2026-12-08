@@ -18,7 +18,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 
-from evaluation_event import validate_evaluation
+from evaluation_event import SITE_URLS, validate_evaluation
 from invitation_event import dispatch_invitation, validate_invitation
 
 ROUTE = '/webhook/vistra-register'
@@ -29,8 +29,10 @@ FIELDS = {'event', 'event_id', 'user_id', 'umkm_id', 'email', 'umkm_name', 'sekt
 def validate(data):
     if isinstance(data, dict) and data.get('event') == 'evaluation.published':
         return validate_evaluation(data)
-    if not isinstance(data, dict) or set(data) != FIELDS or data['event'] != 'owner.registered':
+    if not isinstance(data, dict) or set(data) not in (FIELDS, FIELDS | {'site_url'}) or data['event'] != 'owner.registered':
         raise ValueError('Invalid event schema')
+    if 'site_url' in data and data['site_url'] not in SITE_URLS:
+        raise ValueError('Invalid registration website')
     for field in ('user_id', 'umkm_id'):
         if type(data[field]) is not int or not 1 <= data[field] <= 4294967295:
             raise ValueError('Invalid ID')
@@ -62,19 +64,24 @@ class Store:
     def enqueue(self, data):
         body = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
         digest = hashlib.sha256(body.encode()).hexdigest()
-        recipient_scope = data['email'] if data['event']=='owner.registered' else data['email']+':'+data['event_id']
-        recipient = hmac.new(self.secret.encode(), recipient_scope.encode(), hashlib.sha256).hexdigest()
+        is_registration = data['event'] == 'owner.registered'
+        individualized = 'recipient_id' in data
+        recipient = ''
+        if not is_registration:
+            recipient_scope = data['email']+':'+data['event_id']
+            recipient = hmac.new(self.secret.encode(), recipient_scope.encode(), hashlib.sha256).hexdigest()
         now = time.time()
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             old = db.execute('SELECT digest FROM events WHERE id=?', (data['event_id'],)).fetchone()
             if old:
                 return (202, 'duplicate') if old[0] == digest else (409, 'event_conflict')
-            if db.execute('SELECT 1 FROM events WHERE recipient=? AND created>?', (recipient, now-86400)).fetchone():
+            if recipient and db.execute('SELECT 1 FROM events WHERE recipient=? AND created>?',
+                (recipient, now-86400)).fetchone():
                 return 429, 'recipient_limit'
-            if db.execute('SELECT COUNT(*) FROM events WHERE created>?', (now-3600,)).fetchone()[0] >= self.hourly_limit:
+            if not individualized and db.execute("SELECT COUNT(*) FROM events WHERE created>? AND id NOT LIKE 'vistra.evaluation.published:%:%:%'", (now-3600,)).fetchone()[0] >= self.hourly_limit:
                 return 429, 'hourly_limit'
-            if db.execute("SELECT COUNT(*) FROM events WHERE state='queued'").fetchone()[0] >= 100:
+            if not individualized and db.execute("SELECT COUNT(*) FROM events WHERE state='queued' AND id NOT LIKE 'vistra.evaluation.published:%:%:%'").fetchone()[0] >= 100:
                 return 503, 'queue_full'
             db.execute('INSERT INTO events VALUES(?,?,?,?,?,?)', (data['event_id'], recipient, digest, body, now, 'queued'))
         return 202, 'queued'
@@ -190,9 +197,17 @@ def handler_class(config, store):
                 data = validate(data)
                 if data['event']=='evaluation.published' and config.get('evaluation_enabled') is not True:
                     return self.reply(503, 'evaluation_disabled')
-                if not config.get('allow_all_recipients', False) and data['email'] not in config.get('allowed_recipients', []):
+                if 'recipient_id' in data:
+                    # The signed application event is scoped to members authorized by the originating VISTRA.
+                    registration = config.get('invitation_registration_url', '')
+                    if data['site_url'] + '#daftar-karyawan' != registration:
+                        return self.reply(422, 'invalid_event_origin')
+                elif not config.get('allow_all_recipients', False) and data['email'] not in config.get('allowed_recipients', []):
                     return self.reply(403, 'recipient_not_allowed')
                 status, message = store.enqueue(data)
+                if data['event'] == 'owner.registered':
+                    print('register_gateway ingress event=%s http=%d status=%s' %
+                          (data['event_id'], status, message), flush=True)
                 return self.reply(status, message)
             except (ValueError, TypeError, UnicodeError):
                 return self.reply(422, 'invalid_event')
@@ -204,6 +219,7 @@ def handler_class(config, store):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True, type=Path)
+    parser.add_argument('--port', type=int, choices=(8790, 8791), default=8790)
     args = parser.parse_args()
     os.umask(0o077)
     config = json.loads(args.config.read_text())
@@ -219,10 +235,10 @@ def main():
     path = args.config.parent / 'register-events.sqlite3'
     store = Store(path, config['inbound_key'], int(config.get('hourly_limit', 20)))
     stop = threading.Event()
-    server = ThreadingHTTPServer(('127.0.0.1', 8790), handler_class(config, store))
+    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler_class(config, store))
     worker = threading.Thread(target=dispatch, args=(store, config, stop), daemon=True)
     worker.start()
-    print('VISTRA registration gateway ready on 127.0.0.1:8790', flush=True)
+    print(f'VISTRA registration gateway ready on 127.0.0.1:{args.port}', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

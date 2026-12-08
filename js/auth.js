@@ -260,9 +260,9 @@ function showView(view) {
     document.getElementById('dashboard-app')?.classList.add('active');
 
     initDashboard();
-    const reminder = new URLSearchParams(location.search).get('evaluasi');
-    const page = AppState.currentUser?.role === 'owner' && reminder === 'isi' ? 'formdata'
-      : AppState.currentUser?.role === 'owner' && reminder === 'tim' ? 'umkmsummary' : 'home';
+    const target = new URLSearchParams(location.search).get('evaluasi');
+    const page = AppState.currentUser?.role === 'owner' && target === 'isi' ? 'formdata'
+      : (target === 'hasil' || (AppState.currentUser?.role === 'owner' && target === 'tim')) ? 'umkmsummary' : 'home';
     navigate(page);
   }
 
@@ -1476,7 +1476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (openEmployeeRegistration()) return;
   const reminder = new URLSearchParams(location.search).get('evaluasi');
-  let view = ['isi', 'tim'].includes(reminder) ? (hasSession ? 'dashboard' : 'login') : savedView();
+  let view = ['isi', 'tim', 'hasil', 'dashboard'].includes(reminder) ? (hasSession ? 'dashboard' : 'login') : savedView();
 
   if (view === 'register2') {
     view = 'register';
