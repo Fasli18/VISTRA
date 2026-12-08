@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mac lifecycle controller. No installs, container recreation, workflow mutation or implicit hosting writes."""
+"""Mac lifecycle controller for VISTRA's existing services."""
 import argparse
 from contextlib import contextmanager
 import fcntl
@@ -23,11 +23,11 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT/'secrets/lifecycle'
-PORTS = {'bridge':8787, 'gateway':8790}
+GATEWAY_CONFIGS = {'gateway':'gateway_config', 'local_gateway':'local_gateway_config'}
+PORTS = {'bridge':8787, 'gateway':8790, 'local_gateway':8791}
 ORIGIN = 'http://127.0.0.1:8790'
 PUBLIC_ISOLATION_PATHS = ('/', '/ask', '/rest/credentials', '/rest/workflows', '/healthz', '/metrics', '/webhook/vistra-evaluation')
 TRANSIENT_HTTP = (0, 502, 503, 504, 530)
-
 EXECUTION_SETTINGS = {
     'saveDataSuccessExecution': 'EXECUTIONS_DATA_SAVE_ON_SUCCESS',
     'saveDataErrorExecution': 'EXECUTIONS_DATA_SAVE_ON_ERROR',
@@ -97,7 +97,7 @@ class System:
         comm=self.run(['ps','-ww','-p',str(pid),'-o','comm=']).stdout.strip()
         return {'pid':int(pid),'fingerprint':hashlib.sha256(r.stdout.strip().encode()).hexdigest(),'command':parts[6], 'comm':Path(comm).name}
     def candidates(self,name):
-        pattern={'bridge':'hermes_bridge.py','gateway':'register_gateway.py','tunnel':'cloudflared'}[name]
+        pattern={'bridge':'hermes_bridge.py','gateway':'register_gateway.py','local_gateway':'register_gateway.py','tunnel':'cloudflared'}[name]
         r=self.run(['pgrep','-f' if name!='tunnel' else '-x',pattern])
         return [int(x) for x in r.stdout.split() if x.isdigit() and int(x)!=os.getpid()]
     def cwd(self,pid):
@@ -127,7 +127,22 @@ class System:
             if isinstance(e.reason,socket.gaierror):return self.quick_tunnel_dns_probe(url,data)
             return 0,b''
         except Exception:return 0,b''
-    def quick_tunnel_dns_probe(self,url,data=None):
+    def signed_webhook_probe(self,url,data,headers):
+        target=urlsplit(url)
+        connection=http.client.HTTPSConnection(target.hostname,port=target.port or 443,timeout=4)
+        try:
+            connection.request('POST',target.path,body=data,headers=headers)
+            response=connection.getresponse()
+            result=response.status,response.read(4096)
+        except (OSError,http.client.HTTPException):
+            result=0,b''
+        finally:
+            connection.close()
+        if result[0] in TRANSIENT_HTTP:
+            direct=self.quick_tunnel_dns_probe(url,data,headers)
+            if direct[0]:return direct
+        return result
+    def quick_tunnel_dns_probe(self,url,data=None,headers=None):
         """Read-only public probes when local DNS caches a new Quick URL's NXDOMAIN.
 
         Resolve only Quick hostnames, use public addresses, and keep normal TLS
@@ -135,13 +150,15 @@ class System:
         """
         target=urlsplit(url);host=target.hostname or ''
         if target.scheme!='https' or target.port not in (None,443) or target.username or target.password or not re.fullmatch(r'[a-z0-9-]+\.trycloudflare\.com',host):return 0,b''
-        if target.path not in ('/webhook/vistra-register',)+PUBLIC_ISOLATION_PATHS or target.query or target.fragment or data not in (None,b'{}'):return 0,b''
+        webhook_paths=('/webhook/vistra-register','/webhook/vistra-invite-pegawai')
+        if target.path not in webhook_paths+PUBLIC_ISOLATION_PATHS or target.query or target.fragment or data not in (None,b'{}'):return 0,b''
+        if headers and (target.path not in webhook_paths or data!=b'{}'):return 0,b''
         connection=None
         try:
             req=urllib.request.Request('https://cloudflare-dns.com/dns-query?name='+host+'&type=A',headers={'Accept':'application/dns-json'})
             with urllib.request.urlopen(req,timeout=4) as response:answer=json.loads(response.read(16384))
             if answer.get('Status')!=0:return 0,b''
-            addresses=[row['data'] for row in answer.get('Answer',[]) if row.get('type')==1 and ipaddress.ip_address(row['data']).is_global]
+            addresses=[row['data'] for row in answer.get('Answer',[]) if row.get('type')==1 and ipaddress.IPv4Address(row['data']).is_global]
             if not addresses:return 0,b''
             # HTTPSConnection supplies a certificate-verifying SSL context. Only
             # the TCP destination changes; SNI and certificate checks use host.
@@ -149,7 +166,8 @@ class System:
             raw=socket.create_connection((addresses[0],443),timeout=4)
             try:connection.sock=connection._context.wrap_socket(raw,server_hostname=host)
             except Exception:raw.close();raise
-            connection.request('POST' if data is not None else 'GET',target.path,body=data,headers={'Content-Type':'application/json'} if data is not None else {})
+            connection.request('POST' if data is not None else 'GET',target.path,body=data,
+                headers=headers or ({'Content-Type':'application/json'} if data is not None else {}))
             response=connection.getresponse();return response.status,response.read(262144)
         except Exception:return 0,b''
         finally:
@@ -185,6 +203,8 @@ class Supervisor:
     def path(self,value):
         p=Path(value).expanduser();return p if p.is_absolute() else self.root/p
     def save(self):private_json(self.runtime/'state.json',self.state)
+    def gateway_names(self):
+        return [name for name,key in GATEWAY_CONFIGS.items() if self.config.get(key)]
     def matches(self,name,p):
         if not p:return False
         cmd=p['command'];comm=p['comm'].lower()
@@ -193,14 +213,15 @@ class Supervisor:
             if self.config['tunnel'].get('mode','quick')=='named':return str(self.path(self.config['tunnel']['config_file'])) in cmd
             return bool(re.search(r'--url(?:=|\s+)http://127\.0\.0\.1:8790(?:\s|$)',cmd))
         if 'python' not in comm:return False
-        if name=='gateway':
+        if name in GATEWAY_CONFIGS:
             script=str(self.root/'tools/register_gateway.py')
-            cfg=self.path(self.config['gateway_config'])
+            cfg=self.path(self.config[GATEWAY_CONFIGS[name]])
             relative=str(cfg.relative_to(self.root)) if self.root in cfg.parents else str(cfg)
             same_cwd=self.sys.cwd(p['pid'])==self.root if script not in cmd or str(cfg) not in cmd else True
             script_ok=script in cmd or ('tools/register_gateway.py' in cmd and same_cwd)
             config_ok=str(cfg) in cmd or (relative in cmd and same_cwd)
-            return script_ok and config_ok
+            port=re.search(r'--port(?:=|\s+)(\d+)(?:\s|$)',cmd)
+            return script_ok and config_ok and (int(port[1]) if port else 8790)==PORTS[name]
         # Match the actual Python script argument, not a substring in -c or another script.
         invocation=re.fullmatch(r'\S*python(?:\d+(?:\.\d+)*)?(?:\s+-(?:u|B|I|E|s))*\s+(.+)',cmd,re.I)
         if not invocation:return False
@@ -235,7 +256,7 @@ class Supervisor:
         return bool(blocks and re.search(r'^\s+cli:\s*\[\s*\]\s*(?:#.*)?$',blocks[-1],re.M))
     def probe(self,name):
         if name=='bridge':return self.sys.http('http://127.0.0.1:8787/ask',b'{}')[0]==400
-        if name=='gateway':return self.sys.http(ORIGIN+'/webhook/vistra-register',b'{}')[0]==401
+        if name in GATEWAY_CONFIGS:return self.sys.http(f'http://127.0.0.1:{PORTS[name]}/webhook/vistra-register',b'{}')[0]==401
         return False
     def wait(self,condition,message,seconds=45):
         deadline=self.sys.now()+seconds
@@ -262,6 +283,10 @@ class Supervisor:
                 old=self.state.setdefault('backup_restart_before',{});old.setdefault(name,policy);self.save()
                 self.sys.command(['docker','update','--restart=no',name])
     def ensure_python_service(self,name):
+        if name=='local_gateway':
+            local=self.path(self.config['local_gateway_config']).resolve().parent
+            production=self.path(self.config['gateway_config']).resolve().parent
+            if local==production:raise SafeError('Gateway localhost dan tunnel memerlukan penyimpanan antrean terpisah.')
         p=self.discover(name)
         if p:
             old=self.state['services'].get(name,{})
@@ -276,9 +301,10 @@ class Supervisor:
                 if not self.bridge_tools_disabled():raise SafeError('CLI tools Hermes belum terverifikasi nonaktif; bridge tidak dijalankan.')
                 args=[sys.executable,str(script)]
             else:
-                cfg=self.path(self.config['gateway_config'])
+                cfg=self.path(self.config[GATEWAY_CONFIGS[name]])
                 if not cfg.is_file():raise SafeError('Konfigurasi gateway privat tidak ditemukan.')
                 args=[sys.executable,str(self.root/'tools/register_gateway.py'),'--config',str(cfg)];cwd=self.root
+                if name=='local_gateway':args+=['--port',str(PORTS[name])]
             pid=self.sys.spawn(args,cwd,self.runtime/'logs'/(name+'.log'))
             self.wait(lambda:self.sys.process(pid) is not None,'Proses layanan tidak terbentuk.',5)
             p=self.sys.process(pid)
@@ -361,11 +387,11 @@ class Supervisor:
         if hosts!=[public.hostname] or len(paths)!=1 or paths[0] not in allowed_paths:
             raise SafeError('Hostname/path named tunnel tidak sesuai konfigurasi yang dibatasi.')
     def prepare_hosting(self,url):
-        from vistra_host_url import prepare_update
-        return prepare_update(self.root,self.runtime,url)
-    def start(self,dry=False):
+        from vistra_host_url import prepare_update,hosting_targets
+        return prepare_update(self.root,self.runtime,url,hosting_targets(self))
+    def start(self,dry=False,*,sync_hosting=True):
         if dry:
-            return {'dry_run':True,'actions':['Docker Desktop jika belum aktif','hanya container n8n utama','adopsi bridge/gateway/tunnel yang cocok atau mulai satu proses','validasi dan siapkan kandidat URL; tidak deploy hosting'], 'status':self.status()}
+            return {'dry_run':True,'actions':['Docker Desktop jika belum aktif','hanya container n8n utama','adopsi bridge/gateway/tunnel yang cocok atau mulai satu proses','validasi dan sinkronkan URL webhook sesuai konfigurasi'], 'status':self.status()}
         if not self.sys.docker_ready():
             self.sys.command(['docker','desktop','start'],60)
             self.wait(self.sys.docker_ready,'Docker Desktop belum siap.',90)
@@ -373,19 +399,31 @@ class Supervisor:
         main=self.sys.inspect(self.config['container']);self.check_main(main)
         if not main['State']['Running']:self.sys.command(['docker','start',self.config['container']])
         self.wait(lambda:self.sys.http('http://127.0.0.1:5678/healthz')[0]==200,'n8n belum sehat.',60)
-        self.ensure_python_service('bridge');self.ensure_python_service('gateway');url=self.ensure_tunnel()
+        self.ensure_python_service('bridge')
+        for name in self.gateway_names(): self.ensure_python_service(name)
+        url=self.ensure_tunnel()
         proposal=self.prepare_hosting(url)
-        result=self.status();result['hosting_update_pending']=proposal['hosting_update_required'];return result
+        update=None
+        if proposal['hosting_update_required'] and sync_hosting and self.config.get('auto_update_hosting') is True:
+            from vistra_host_url import apply_update
+            update=apply_update(self.root,self.runtime,self)
+        result=self.status()
+        result['hosting_update_pending']=proposal['hosting_update_required'] and update is None
+        if update is not None:
+            result['hosting_sync']=update
+            result['hosting_changed']=update['updated']
+        return result
     def activity(self):
         counts={'queued':0,'dispatching':0,'n8n_running':0}
-        queue=self.path(self.config['gateway_config']).parent/'register-events.sqlite3'
-        if queue.exists():
-            with sqlite3.connect('file:'+str(queue)+'?mode=ro',uri=True,timeout=2) as db:
-                for state,n in db.execute("SELECT state,COUNT(*) FROM events WHERE state IN ('queued','dispatching') GROUP BY state"):counts[state]=n
+        for name in self.gateway_names():
+            queue=self.path(self.config[GATEWAY_CONFIGS[name]]).parent/'register-events.sqlite3'
+            if queue.exists():
+                with sqlite3.connect('file:'+str(queue)+'?mode=ro',uri=True,timeout=2) as db:
+                    for state,n in db.execute("SELECT state,COUNT(*) FROM events WHERE state IN ('queued','dispatching') GROUP BY state"):counts[state]+=n
         path=self.path(self.config['n8n_data'])/'database.sqlite'
         if path.exists():
             with sqlite3.connect('file:'+str(path)+'?mode=ro',uri=True,timeout=2) as db:counts['n8n_running']=db.execute("SELECT COUNT(*) FROM execution_entity WHERE status IN ('new','running')").fetchone()[0]
-        for name in ['bridge','gateway']:
+        for name in ['bridge']+self.gateway_names():
             p=self.discover(name)
             if p:
                 r=self.sys.run(['pgrep','-P',str(p['pid'])])
@@ -408,12 +446,13 @@ class Supervisor:
         if dry:return {'dry_run':True,'order':['tunnel','tunggu antrean/execution/Hermes selesai','gateway','bridge','n8n utama','Docker Desktop bila tidak ada container lain'],'status':self.status()}
         # Refuse unknown identities before taking down public ingress. A failed
         # preflight must not leave an otherwise working stack partially stopped.
-        for name in ['bridge','gateway','tunnel']:self.discover(name)
+        for name in ['bridge']+self.gateway_names()+['tunnel']:self.discover(name)
         self.stop_service('tunnel',force)
         try:self.wait(lambda:not any(self.activity().values()),'Masih ada pekerjaan aktif/antrean. Layanan bawah tetap hidup; periksa status atau pilih --force secara sadar.',drain_seconds)
         except (SafeError,sqlite3.Error):
             if not force:raise SafeError('Shutdown ditahan karena aktivitas belum selesai/terverifikasi. Data tidak dihapus.') from None
-        self.stop_service('gateway',force);self.stop_service('bridge',force)
+        for name in reversed(self.gateway_names()): self.stop_service(name,force)
+        self.stop_service('bridge',force)
         docker_kept=False
         if self.sys.docker_ready():
             self.protect_backups();main=self.sys.inspect(self.config['container']);self.check_main(main)
@@ -473,7 +512,7 @@ class Supervisor:
             for name in self.config.get('backup_containers',[]):
                 b=self.sys.inspect(name)
                 out['backup_containers'][name]={'running':b['State']['Running'],'restart':b['HostConfig']['RestartPolicy']['Name']} if b else {'missing':True}
-        for name in ['bridge','gateway','tunnel']:
+        for name in ['bridge']+self.gateway_names()+['tunnel']:
             try:
                 p=self.discover(name);out['services'][name]={'running':bool(p),'pid':p['pid'] if p else None}
                 if p and name!='tunnel':out['services'][name]['healthy']=self.probe(name)
@@ -485,14 +524,17 @@ class Supervisor:
         try:out['live_base_url']=self.tunnel_info() if out['services']['tunnel']['running'] else None
         except SafeError:out['tunnel_origin_warning']=True
         if out.get('live_base_url'):
-            known=read_json(self.runtime/'hosting-applied.json').get('webhook_url') or read_json(self.root/'secrets/register-production/connection.local.json').get('webhook_url')
-            out['hosting_recorded_url_matches']=known==out['live_base_url']+'/webhook/vistra-register'
+            from vistra_host_url import hosting_url_matches,hosting_targets
+            out['hosting_recorded_url_matches']=hosting_url_matches(self.root,self.runtime,out['live_base_url'],hosting_targets(self))
         out['hermes_cli_tools_disabled']=self.bridge_tools_disabled()
         out['execution_history']=self.execution_audit(c)
         return out
 
 
 def display(result):
+    if result.get('hosting_verified'):
+        print('URL webhook hosting '+('diperbarui dan tervalidasi.' if result['updated'] else 'sudah cocok dan tervalidasi.'))
+        return
     if result.get('dry_run'):print('SIMULASI: tidak menjalankan/menghentikan proses atau mengubah hosting.')
     if result.get('stopped'):
         print('Layanan lokal VISTRA dihentikan. Website dan data hosting tetap tersedia.')
@@ -510,7 +552,7 @@ def display(result):
         else:label='mati'
         print(name+': '+label)
     if r.get('live_base_url'):print('URL tunnel aktif: '+r['live_base_url'])
-    if 'hosting_recorded_url_matches' in r:print('URL hosting tercatat: '+('cocok' if r['hosting_recorded_url_matches'] else 'perlu diperbarui dengan persetujuan'))
+    if 'hosting_recorded_url_matches' in r:print('URL hosting tercatat: '+('cocok' if r['hosting_recorded_url_matches'] else 'perlu diperbarui'))
     if any(b.get('restart')!='no' for b in r.get('backup_containers',{}).values()):print('PERHATIAN: restart policy container cadangan belum no; start akan melindunginya.')
     history=r.get('execution_history',{})
     if not history.get('available'):
@@ -519,6 +561,7 @@ def display(result):
         print('Riwayat execution produksi aktif untuk Tahap 1–4.')
     else:
         print('PERHATIAN: periksa publikasi workflow dan penyimpanan execution sukses/gagal n8n.')
+    if result.get('hosting_sync'):display(result['hosting_sync'])
     if result.get('hosting_update_pending'):print('URL baru disiapkan. Perubahan hosting memerlukan persetujuan SETUJU.')
 
 
@@ -535,20 +578,25 @@ def main():
     if args.action=='status':result=manager.status()
     else:
         with lifecycle_lock(RUNTIME):
-            if args.action=='start':result=manager.start(args.dry_run)
+            if args.action=='start':result=manager.start(args.dry_run,sync_hosting=not args.no_hosting_prompt)
             elif args.action=='stop':result=manager.stop(args.dry_run,args.force,args.keep_docker,args.drain_seconds)
             else:
                 if args.dry_run:result={'dry_run':True,'action':'update-hosting; tidak diterapkan'}
                 else:
                     from vistra_host_url import apply_update
+                    live = manager.tunnel_info()
+                    if not live:raise SafeError('Tunnel belum aktif. Jalankan ./start-vistra.sh.')
+                    manager.prepare_hosting(live)
                     if not sys.stdin.isatty() or input('Ubah hanya URL webhook hosting? Ketik SETUJU: ').strip()!='SETUJU':raise SafeError('Pembaruan hosting dibatalkan; tidak ada upload.')
                     result=apply_update(ROOT,RUNTIME,manager)
     if args.json:print(json.dumps(result,indent=2))
     else:display(result)
     if args.action=='start' and not args.dry_run and result.get('hosting_update_pending') and not args.no_hosting_prompt and sys.stdin.isatty():
-        if input('Perbarui URL webhook hosting dengan backup/hash/rollback? Ketik SETUJU atau Enter untuk tunda: ').strip()=='SETUJU':
+        if input('Perbarui URL webhook hosting? Ketik SETUJU atau Enter untuk tunda: ').strip()=='SETUJU':
             from vistra_host_url import apply_update
-            with lifecycle_lock(RUNTIME):apply_update(ROOT,RUNTIME,manager)
+            with lifecycle_lock(RUNTIME):update=apply_update(ROOT,RUNTIME,manager)
+            if args.json:print(json.dumps(update,indent=2))
+            else:display(update)
 
 
 if __name__=='__main__':

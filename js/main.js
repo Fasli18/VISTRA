@@ -411,21 +411,10 @@ async function loadLeaderboardData() {
 
   AppState.leaderboardLoading = (async () => {
     try {
-      const token = localStorage.getItem('nexa_token');
-      if (!token) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
+      if (!TokenStore.get()) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
 
-      const response = await fetch(`${API_BASE}?action=leaderboard`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        cache: 'no-store'
-      });
-
-      let json = null;
-      try { json = await response.json(); } catch (_) {}
-      if (!response.ok || !json || json.success !== true) {
+      const json = await apiCall('leaderboard');
+      if (!json.ok) {
         throw new Error(json?.message || 'Gagal memuat peringkat seluruh UMKM.');
       }
 

@@ -8,7 +8,10 @@
         const u = AuthAPI.getUser(); if (u) return u;
       }
     } catch (_) {}
-    try { return JSON.parse(localStorage.getItem('nexa_user') || 'null'); } catch (_) { return null; }
+    try {
+      const raw = localStorage.getItem('vistra_user') || localStorage.getItem('nexa_user') || 'null';
+      return JSON.parse(raw);
+    } catch (_) { return null; }
   }
   function call(action, method='GET', body=null) {
     if (typeof apiCall === 'function') return apiCall(action, method, body);

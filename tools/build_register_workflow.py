@@ -26,10 +26,10 @@ const message = text.replace(/\s*Tim VISTRA[.!]?\s*$/i, '').trim() || text;
 const html = email({
   heading: 'Selamat datang di VISTRA',
   subtitle: esc(registration.umkm_name) + (registration.sektor ? '<br>' + esc(registration.sektor) : ''),
-  cards: [
-    card(paragraphs(message)),
-    card(title('Mulai evaluasi pertama') + body('Masuk ke VISTRA untuk melengkapi profil dan memulai evaluasi usaha Anda.') +
-      '<div style="height:14px">&nbsp;</div>' + button('Masuk ke VISTRA', siteUrl(registration.site_url) + '?evaluasi=dashboard'), palette.lilac),
+  sections: [
+    paragraphs(message),
+    title('Mulai evaluasi pertama') + body('Masuk ke VISTRA untuk melengkapi profil dan memulai evaluasi usaha Anda.') +
+      button('Masuk ke VISTRA', siteUrl(registration.site_url) + '?evaluasi=dashboard'),
   ],
 });
 return [{json:{email:registration.email,subject:'Selamat Datang di VISTRA, ' + registration.umkm_name + '!',html}}];'''

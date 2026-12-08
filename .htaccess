@@ -18,4 +18,14 @@ RewriteRule ^backend/(?:check_n8n_temp|test_n8n|test|tesadmin)\.php(?:/|$) - [F,
     Header always set X-Frame-Options "SAMEORIGIN"
     # Compatible with existing inline scripts/styles, charts and PDF popup.
     Header always set Content-Security-Policy "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+
+    <FilesMatch "\.(?:html?)$">
+        Header always set Cache-Control "no-cache, no-store, must-revalidate"
+        Header always set Pragma "no-cache"
+        Header always set Expires "0"
+    </FilesMatch>
+
+    <FilesMatch "\.(?:css|js)$">
+        Header set Cache-Control "public, max-age=3600, must-revalidate"
+    </FilesMatch>
 </IfModule>

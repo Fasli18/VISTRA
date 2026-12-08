@@ -6,15 +6,46 @@
 const API_BASE = new URL('../backend/api.php', document.currentScript.src).href;
 
 const TokenStore = {
-  get() { return localStorage.getItem('nexa_token'); },
-  set(token) { localStorage.setItem('nexa_token', token); },
-  clear() { localStorage.removeItem('nexa_token'); },
-  getUser() {
-    try { return JSON.parse(localStorage.getItem('nexa_user') || 'null'); }
-    catch { return null; }
+  get() {
+    const token = localStorage.getItem('vistra_token');
+    if (token) return token;
+    const legacy = localStorage.getItem('nexa_token');
+    if (legacy) {
+      localStorage.setItem('vistra_token', legacy);
+      localStorage.removeItem('nexa_token');
+      return legacy;
+    }
+    return null;
   },
-  setUser(user) { localStorage.setItem('nexa_user', JSON.stringify(user)); },
-  clearUser() { localStorage.removeItem('nexa_user'); },
+  set(token) {
+    localStorage.setItem('vistra_token', token);
+    localStorage.removeItem('nexa_token');
+  },
+  clear() {
+    localStorage.removeItem('vistra_token');
+    localStorage.removeItem('nexa_token');
+  },
+  getUser() {
+    try {
+      const raw = localStorage.getItem('vistra_user');
+      if (raw) return JSON.parse(raw);
+      const legacy = localStorage.getItem('nexa_user');
+      if (legacy) {
+        localStorage.setItem('vistra_user', legacy);
+        localStorage.removeItem('nexa_user');
+        return JSON.parse(legacy);
+      }
+      return null;
+    } catch { return null; }
+  },
+  setUser(user) {
+    localStorage.setItem('vistra_user', JSON.stringify(user));
+    localStorage.removeItem('nexa_user');
+  },
+  clearUser() {
+    localStorage.removeItem('vistra_user');
+    localStorage.removeItem('nexa_user');
+  },
   clearLegacyAdmin() { localStorage.removeItem('koyo_admin_token'); },
   clearAll() { this.clear(); this.clearUser(); this.clearLegacyAdmin(); }
 };
@@ -30,15 +61,25 @@ async function apiCall(action, method = 'GET', body = null, token = TokenStore.g
 
   try {
     const response = await fetch(url, options);
-    let result;
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    const rawText = await response.text();
+    let result = null;
     try {
-      result = await response.json();
+      result = rawText ? JSON.parse(rawText) : null;
     } catch {
+      result = null;
+    }
+    if (!result || typeof result !== 'object') {
+      const isHostChallenge = response.status === 200 && /\/aes\.js|__test=/i.test(rawText);
+      const isHtml = contentType.includes('text/html') || /^\s*</.test(rawText);
       return {
         ok: false,
         success: false,
         status: response.status,
-        message: `Server mengembalikan respons yang bukan JSON. HTTP ${response.status}`,
+        needsReload: isHostChallenge || isHtml,
+        message: isHostChallenge
+          ? 'Sesi koneksi ke server hosting perlu diperbarui. Muat ulang halaman lalu coba kembali.'
+          : `Server mengembalikan respons yang bukan JSON. HTTP ${response.status}`,
         data: null
       };
     }

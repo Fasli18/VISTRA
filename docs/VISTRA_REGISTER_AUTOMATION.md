@@ -97,7 +97,7 @@ Mode Google External/Testing dapat membatasi masa berlaku refresh token menjadi 
 - Header inbound `X-VISTRA-Key`, `X-VISTRA-Timestamp`, `X-VISTRA-Signature`. Signature = hex HMAC-SHA256 atas `timestamp + "." + raw_body`; jendela waktu ±300 detik, kunci minimal 32 karakter.
 - Kunci gateway inbound berbeda dari kunci Header Auth n8n. Kunci produksi disimpan hanya di config privat backend hosting dan config gateway lokal.
 - `event_id` deterministik berdasarkan ID owner/UMKM, dedup persisten SQLite. Event sama dengan payload berbeda → 409; event sama identik → 202 duplicate tanpa kirim ulang.
-- Satu penerima maksimal satu event/24 jam; global default 20 event/jam; antrean maksimal 100. Perbandingan penerima dinormalisasi ke huruf kecil; mailbox alias berbeda masih bisa melewati kuota per alamat, tetapi tetap terkena kuota global.
+- Registrasi Owner dengan ID event baru dapat memakai kembali alamat email yang pernah terdaftar. Batas global default 20 event/jam, antrean maksimal 100, dan ID event yang sudah diterima tetap dideduplikasi.
 - Mode uji hanya menerima alamat yang diizinkan pemilik. `allow_all_recipients` tetap `false` pada konfigurasi lokal.
 - Worker mengklaim antrean sebelum POST ke n8n. Setelah dispatch, payload email/nama dibuang dari SQLite; hash dedup dan status dipertahankan. Jika crash saat dispatch, status `dispatching` memerlukan pemeriksaan manual.
 - Tidak ada endpoint replay atau pengiriman email publik. Tidak ada redirect HTTP yang diikuti; verifikasi TLS PHP tetap aktif; URL produksi hanya HTTPS port 443 pada path yang ditentukan.

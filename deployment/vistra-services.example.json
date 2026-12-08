@@ -1,6 +1,8 @@
 {
   "bridge_script": "/absolute/path/to/vistra-ai/hermes_bridge.py",
   "gateway_config": "secrets/register-production/register-gateway.json",
+  "local_gateway_config": "",
+  "auto_update_hosting": false,
   "container": "n8n",
   "backup_containers": ["REPLACE_WITH_EXISTING_STOPPED_BACKUP_NAME"],
   "n8n_data": "/absolute/path/to/existing/.n8n",

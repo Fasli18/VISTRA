@@ -32,28 +32,29 @@ Identitas proses selalu dibaca dengan locale C dan timezone Asia/Jakarta, terlep
 
 Status `aktif (PID ...)` berarti proses teridentifikasi. Jika probe HTTP gagal, status menambahkan `HTTP belum terkonfirmasi`; bridge mungkin sedang sibuk karena server melayani satu permintaan pada satu waktu. `Port aktif; identitas/binding perlu diperiksa` berbeda dari proses mati dan memerlukan pemeriksaan manual. Pemeriksaan status memakai body kosong, tanpa panggilan Hermes atau email.
 
-## Jika muncul URL Cloudflare baru
+## Sinkronisasi URL webhook hosting
 
-Jika DNS Mac belum mengenali hostname Quick Tunnel yang baru, validasi publik menggunakan DNS-over-HTTPS Cloudflare sebagai cadangan. Pemeriksaan sertifikat TLS dan hostname tetap aktif. Cadangan ini hanya untuk request pemeriksaan tanpa kredensial pada tiga jalur yang diizinkan; tidak mengubah DNS Mac atau konfigurasi hosting.
+Quick Tunnel memberikan hostname baru saat proses tunnel dimulai kembali. Pada instalasi ini, `auto_update_hosting` di konfigurasi lifecycle privat diaktifkan. `./start-vistra.sh` membaca URL dari tunnel aktif dan otomatis menyinkronkan URL registrasi dan undangan hosting ketika berubah. Evaluasi hosting mengikuti URL gateway registrasi. Gateway dan konfigurasi Tahap 4 tetap di localhost.
 
-Skrip membaca URL langsung dari tunnel yang aktif. Bila URL berubah, file pembaruan disiapkan otomatis di folder privat, lalu Terminal meminta izin:
+Validasi publik, termasuk pemeriksaan webhook bertanda tangan, memakai DNS-over-HTTPS Cloudflare sebagai cadangan saat DNS Mac atau edge belum siap. Hostname dan sertifikat TLS tetap diverifikasi. Pemeriksaan bertanda tangan mengirim JSON kosong sebelum dan sesudah perubahan. Gateway mengembalikan HTTP 422 sebelum membuat antrean atau menjalankan workflow. Skrip mencadangkan pengaturan hosting melalui FTPS dan memulihkan bagian yang sudah ditulis bila verifikasi gagal.
 
-> Perbarui URL webhook hosting dengan backup/hash/rollback? Ketik SETUJU atau Enter untuk tunda:
-
-- Ketik **SETUJU** untuk memperbarui hanya URL webhook pada hosting.
-- Tekan **Enter** untuk menunda. Layanan lokal tetap berjalan; email dari hosting belum tersambung ke URL baru sampai pembaruan disetujui.
-
-Tidak perlu mengedit URL, Client ID, Client Secret, workflow, atau kode PHP setiap hari. Tidak ada upload tanpa persetujuan tersebut. Saat input bukan Terminal interaktif, pembaruan selalu ditunda.
-
-Jika tadi ditunda, jalankan:
+Pada instalasi dengan `auto_update_hosting` bernilai `false`, start interaktif tetap meminta **SETUJU**. Opsi `./start-vistra.sh --no-hosting-prompt` menjalankan stack dan menunda penulisan ke hosting. Untuk menerapkan pembaruan yang ditunda secara interaktif, jalankan:
 
 ```sh
 python3 tools/vistra_services.py update-hosting
 ```
 
-Perintah ini tetap meminta **SETUJU**. Backup aktual dibuat lebih dahulu melalui FTPS terenkripsi, hash diperiksa, dan konfigurasi URL lama dipulihkan jika penulisan/verifikasi gagal. API, konfigurasi DB/JWT, desain dan data tidak diganti oleh pembaruan URL.
+Perintah ini meminta **SETUJU** sebelum menulis URL.
 
 ## Apa yang dilakukan otomatis
+
+Untuk tugas kuliah, arahkan `local_gateway_config` ke konfigurasi privat
+`secrets/local-automation/register-gateway.json` untuk menjalankan gateway
+localhost pada `127.0.0.1:8791` dengan antrean terpisah. Gateway Cloudflare menggunakan
+port `8790`. Tahap 1–2 lokal memakai daftar penerima yang tersimpan pada
+konfigurasi privat. Tahap 3 memverifikasi undangan terhadap MySQL localhost.
+Tahap 4 membaca XAMPP setiap tanggal 1 pukul 08.00 WIB dan mencadangkan satu
+pengiriman per Owner per bulan. Permintaan manual hanya memakai mode preview.
 
 - Start membuka Docker Desktop jika perlu, menjalankan **hanya** container `n8n` utama, lalu bridge, gateway, dan tunnel.
 - Proses yang sudah hidup dan identitasnya cocok dipakai kembali. Pengulangan start tidak membuat proses kedua.
@@ -63,28 +64,24 @@ Perintah ini tetap meminta **SETUJU**. Backup aktual dibuat lebih dahulu melalui
 - Saat ada pekerjaan yang belum selesai, shutdown menunggu sampai 150 detik. Jika masih sibuk atau statusnya tidak bisa dipastikan, layanan bawah tetap hidup; database dan antrean tidak dihapus. Jalankan status dan coba stop setelah pekerjaan selesai.
 - Website hosting tetap online ketika stack lokal dimatikan. Otomatisasi email membutuhkan Mac dan stack lokal hidup. Akun yang terdaftar saat gateway/tunnel mati tetap tersimpan, tetapi backend saat ini belum mempunyai outbox untuk mencoba ulang notifikasi itu.
 
-## Temuan keamanan yang perlu ditinjau sekali
+## Pengaturan penyimpanan execution n8n
 
-Saat audit, workflow registrasi aktif memakai `saveDataSuccessExecution=all` dan `saveDataErrorExecution=all`. Ada **2 payload execution tersimpan di n8n secara total**. Payload dapat memuat alamat email dan header webhook. Pengendali ini hanya membaca metadata/jumlahnya; tidak membaca isinya dan tidak menghapus riwayat.
+Pengaturan di bawah tersimpan per workflow untuk empat workflow aktif VISTRA dalam database n8n yang terpasang sebagai bind mount. Status memeriksa pengaturan tersebut dan menampilkan jumlah riwayat yang sudah ada secara terpisah.
 
-Usulan untuk workflow registrasi:
-
-| Pengaturan | Nilai yang disarankan |
+| Pengaturan | Nilai |
 | --- | --- |
 | Save successful executions | Do not save / `none` |
 | Save failed executions | Do not save / `none` |
 | Save manual executions | Off |
 | Save execution progress | Off |
 
-Workflow aktif tidak diubah dalam pengerjaan startup/shutdown ini. Snapshot metadata dan usulan ada di `secrets/lifecycle/n8n-execution-security-review.json`. Perubahan setting perlu dilakukan satu kali saat pemeliharaan yang disetujui, bukan setiap startup. Jangan menghapus execution lama sebelum bukti kuliah yang diperlukan disimpan secara aman dan pemilik menyetujui pembersihan.
-
-Direktori `.n8n` juga diperiksa dari sisi izin akses lokal. Jangan mengubah ownership/permission bind data Docker tanpa memverifikasi user container terlebih dahulu. File lokal di `secrets/` diperketat menjadi privat; direktori ini diblokir oleh aturan Apache lokal. Tidak ada perubahan aturan Apache yang di-deploy ke hosting dalam pekerjaan ini.
+Skrip startup memakai kembali database yang sama dan membaca pengaturan tersimpan. Perubahan ini berlaku untuk execution baru. Riwayat execution yang sudah ada tetap disimpan.
 
 ## Apakah URL bisa permanen?
 
 Cloudflare **Named Tunnel** menyediakan hostname tetap untuk aplikasi publik, tetapi memerlukan domain pada akun Cloudflare. Subdomain `vistra-bi.freehosting.dev` yang sekarang dipakai tidak otomatis memberi kendali atas zone DNS `freehosting.dev` di Cloudflare. Dengan kondisi saat ini, Quick Tunnel tetap menjadi opsi gratis tanpa membeli domain.
 
-Jika kelak ada domain yang sudah dimiliki dan DNS-nya dikelola Cloudflare, mode `named` dapat disiapkan melalui konfigurasi lokal yang dibatasi ke gateway. Tidak ada pembelian, akun baru, migrasi DNS, atau named tunnel yang dibuat sekarang. Hostname permanen menghilangkan kebutuhan memperbarui URL setiap restart; Mac tetap harus hidup.
+Jika kelak ada domain yang sudah dimiliki dan DNS-nya dikelola Cloudflare, mode `named` dapat disiapkan melalui konfigurasi lokal. Dengan Quick Tunnel, startup menyinkronkan hostname baru setiap kali diperlukan. Otomatisasi hosting membutuhkan Mac dan stack lokal tetap hidup.
 
 Rujukan: [Quick Tunnel dan URL sementara](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/), [syarat domain Cloudflare untuk aplikasi publik](https://developers.cloudflare.com/tunnel/get-started/), [pengaturan execution n8n](https://docs.n8n.io/hosting/configuration/environment-variables/executions/).
 
@@ -97,6 +94,6 @@ Untuk melihat rencana tanpa memulai/menghentikan apa pun:
 ./stop-vistra.sh --dry-run
 ```
 
-Konfigurasi siap pakai di komputer ini: `secrets/lifecycle/config.json`. Template untuk komputer lain: `deployment/vistra-services.example.json`. Log privat: `secrets/lifecycle/logs/`. PID dan fingerprint proses: `secrets/lifecycle/state.json`. Kandidat URL: `secrets/lifecycle/hosting-update.json` dan `connection-candidate.json`. Backup URL harian: `secrets/lifecycle/hosting-backups/`.
+Konfigurasi siap pakai di komputer ini: `secrets/lifecycle/config.json`. Template untuk komputer lain: `deployment/vistra-services.example.json`. Log privat: `secrets/lifecycle/logs/`. PID dan fingerprint proses: `secrets/lifecycle/state.json`. Kandidat URL: `secrets/lifecycle/hosting-update.json`. Backup konfigurasi webhook: `secrets/lifecycle/hosting-backups/`.
 
 Folder `secrets/`, log, backup dan credential tidak masuk Git atau paket deployment. Tidak ada database, container, workflow, konfigurasi hosting lama, atau execution yang dihapus. Perintah ini tidak melakukan push GitHub atau deployment kode aplikasi.

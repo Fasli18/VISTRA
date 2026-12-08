@@ -34,6 +34,11 @@ vistraApplyCors();
 
 function apiOut(bool $ok, $data = null, string $message = '', int $status = 200): never {
 
+    global $vistraErrorBufferLevel;
+    if (isset($vistraErrorBufferLevel)) {
+        while (ob_get_level() > $vistraErrorBufferLevel) ob_end_clean();
+    }
+
     http_response_code($status);
 
     echo json_encode(['success'=>$ok, 'data'=>$data, 'message'=>$message], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

@@ -14,13 +14,13 @@ const expiryLabel = expiry.setLocale('id').toFormat("d MMMM yyyy, HH.mm 'WIB'");
 return email({
   heading:'Undangan bergabung ke tim',
   subtitle:esc(b.nama_umkm),
-  cards:[
-    card(body('<strong>' + esc(b.email_pengundang) + '</strong> mengundang Anda bergabung sebagai Karyawan untuk mengikuti evaluasi usaha di VISTRA.')),
-    card(title('Kode undangan Anda') +
-      `<p style="margin:0 0 7px;color:#382CB0;font-size:25px;font-weight:700;letter-spacing:1px">${esc(b.kode_undangan)}</p>` +
-      body('Berlaku hingga <strong>' + esc(expiryLabel) + '</strong>'), palette.lilac),
-    card(body('Gunakan email <strong>' + esc(b.email) + '</strong> dan kode di atas saat mendaftar. Kode berlaku untuk satu kali pendaftaran.') +
-      '<div style="height:14px">&nbsp;</div>' + button('Daftar sebagai Karyawan', b.registration_url), palette.lime),
+  sections:[
+    body('<strong>' + esc(b.email_pengundang) + '</strong> mengundang Anda bergabung sebagai Karyawan untuk mengikuti evaluasi usaha di VISTRA.'),
+    title('Kode undangan Anda') +
+      `<p style="margin:0 0 8px;color:${palette.indigo};font-size:30px;line-height:1.2;font-weight:700;letter-spacing:.5px;overflow-wrap:break-word">${esc(b.kode_undangan)}</p>` +
+      body('Berlaku hingga <strong>' + esc(expiryLabel) + '</strong>'),
+    body('Gunakan email <strong>' + esc(b.email) + '</strong> dan kode di atas saat mendaftar. Kode berlaku untuk satu kali pendaftaran.') +
+      button('Daftar sebagai Karyawan', b.registration_url),
   ],
 });
 })() }}"""

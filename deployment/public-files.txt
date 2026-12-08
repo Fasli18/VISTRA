@@ -4,7 +4,6 @@ index.html
 css/auth.css
 css/main.css
 css/vistra-living.css
-css/vistra-midnight.css
 css/vistra-workspace.css
 css/vistra-studio.css
 js/api-umkm.js

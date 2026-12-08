@@ -191,6 +191,23 @@ class LifecycleTests(unittest.TestCase):
         opener=MagicMock();opener.__enter__.return_value=response
         with patch.object(services.urllib.request,'urlopen',return_value=opener),patch.object(services.socket,'create_connection') as connect:
             self.assertEqual(system.quick_tunnel_dns_probe('https://'+host+'/ask'),(0,b''));connect.assert_not_called()
+    def test_signed_probe_uses_same_tls_fallback_on_cold_dns(self):
+        system=services.System()
+        hostname='new-example.trycloudflare.com'
+        url='https://'+hostname+urls.REGISTER_ROUTE
+        response=MagicMock()
+        response.__enter__.return_value.read.return_value=json.dumps({'Status':0,'Answer':[{'type':1,'data':'104.16.123.96'}]}).encode()
+        normal=MagicMock()
+        normal.request.side_effect=services.socket.gaierror
+        direct=MagicMock()
+        direct.getresponse.return_value.status=422
+        direct.getresponse.return_value.read.return_value=b'{"status":"invalid_event"}'
+        headers={'X-VISTRA-Signature':'synthetic'}
+        with patch.object(services.urllib.request,'urlopen',return_value=response),patch.object(services.socket,'create_connection'),patch.object(services.http.client,'HTTPSConnection',side_effect=[normal,direct]):
+            self.assertEqual(system.signed_webhook_probe(url,b'{}',headers),(422,b'{"status":"invalid_event"}'))
+        direct._context.wrap_socket.assert_called_once()
+        self.assertEqual(direct._context.wrap_socket.call_args.kwargs['server_hostname'],hostname)
+        direct.request.assert_called_once_with('POST',urls.REGISTER_ROUTE,body=b'{}',headers=headers)
     def test_unverifiable_bridge_blocks_stop_before_tunnel_is_stopped(self):
         m,s=self.manager();pid=s.candidates('bridge')[0]
         s.procs[pid]['command']='python3 foreign.py'
@@ -239,6 +256,22 @@ class LifecycleTests(unittest.TestCase):
         m,s=self.manager();old=(self.root/'secrets/register-production/connection.local.json').read_bytes();s.hostname='new-url.trycloudflare.com'
         result=m.start();self.assertTrue(result['hosting_update_pending'])
         self.assertEqual(old,(self.root/'secrets/register-production/connection.local.json').read_bytes())
+    def test_restart_syncs_hosting_once_for_new_url_when_configured(self):
+        m,s=self.manager()
+        m.config['auto_update_hosting']=True
+        m.stop()
+        s.hostname='new-url.trycloudflare.com'
+
+        def apply(root,runtime,manager):
+            services.private_json(runtime/'hosting-applied.json',{'webhook_url':manager.tunnel_info()+urls.REGISTER_ROUTE})
+            return {'updated':True}
+
+        with patch.object(urls,'apply_update',side_effect=apply) as update:
+            self.assertTrue(m.start(sync_hosting=False)['hosting_update_pending'])
+            update.assert_not_called()
+            self.assertTrue(m.start()['hosting_changed'])
+            self.assertFalse(m.start()['hosting_update_pending'])
+            update.assert_called_once()
     def test_operation_lock_and_pid_reuse_guard(self):
         with services.lifecycle_lock(self.runtime):
             with self.assertRaises(services.SafeError):
@@ -303,27 +336,38 @@ class LifecycleTests(unittest.TestCase):
 
 
 class URLUpdateTests(unittest.TestCase):
+    protected = ('backend/api.php','backend/php/register_webhook.php','backend/php/config.php')
+
     def setUp(self):
         self.t=tempfile.TemporaryDirectory();self.root=Path(self.t.name);self.runtime=self.root/'secrets/lifecycle';self.runtime.mkdir(parents=True)
         (self.root/'backend/php').mkdir(parents=True)
-        for name in urls.PROTECTED:(self.root/name).write_bytes(('fixture '+name).encode())
+        for name in self.protected:(self.root/name).write_bytes(('local fixture '+name).encode())
         self.secret='synthetic-key-used-only-in-tests'
         self.old=("<?php return ['enabled'=>true,'url'=>'https://old.trycloudflare.com/webhook/vistra-register','secret'=>'%s'];"%self.secret).encode()
-        self.files={n:(self.root/n).read_bytes() for n in urls.PROTECTED};self.files[urls.TARGET]=self.old
+        self.files={n:('hosting fixture '+n).encode() for n in self.protected};self.files[urls.TARGET]=self.old
         self.ftp=FakeFTP(self.files)
         p=self.root/'secrets/register-production';p.mkdir()
         self.cfg=p/'register-gateway.json';self.cfg.write_text(json.dumps({'inbound_key':self.secret}))
         (p/'connection.local.json').write_text(json.dumps({'webhook_url':'https://old.trycloudflare.com/webhook/vistra-register'}))
         self.m=SimpleNamespace(tunnel_info=lambda:'https://new.trycloudflare.com',sys=SimpleNamespace(http=lambda url,data=None:(401 if data else 404,b'')),path=lambda value:self.cfg,config={'gateway_config':'unused'})
+        verification = patch.object(urls, 'verify_webhook', return_value=True)
+        self.verify = verification.start()
+        self.addCleanup(verification.stop)
         urls.prepare_update(self.root,self.runtime,'https://new.trycloudflare.com')
     def tearDown(self):self.t.cleanup()
     def apply(self):
         with patch.object(host,'connect',return_value=self.ftp),redirect_stdout(StringIO()):return urls.apply_update(self.root,self.runtime,self.m)
-    def test_url_only_update_backup_and_protected_hashes(self):
-        self.assertTrue(self.apply()['updated'])
-        for name in urls.PROTECTED:self.assertEqual(self.files[name],self.ftp.files[name])
+    def test_url_only_update_backs_up_target_despite_different_hosting_files(self):
+        with patch.object(host, 'read', wraps=host.read) as read:
+            result = self.apply()
+        self.assertTrue(result['updated'])
+        self.assertTrue(all(call.args[1] == urls.TARGET or '/.vistra-stage-' in call.args[1] for call in read.call_args_list))
+        self.assertEqual((Path(result['backup_directory'])/urls.TARGET).read_bytes(), self.old)
+        for name in self.protected:self.assertEqual(self.files[name],self.ftp.files[name])
         self.assertIn(self.secret.encode(),self.ftp.files[urls.TARGET]);self.assertIn(b'new.trycloudflare.com',self.ftp.files[urls.TARGET])
         self.assertEqual(len(list((self.runtime/'hosting-backups').glob('*/manifest.json'))),1)
+        self.assertFalse(self.apply()['updated'])
+        self.assertEqual(len(self.ftp.writes), 1)
     def test_stale_live_url_and_mismatched_key_rejected(self):
         self.m.tunnel_info=lambda:'https://different.trycloudflare.com'
         with self.assertRaises(services.SafeError):self.apply()
@@ -334,27 +378,22 @@ class URLUpdateTests(unittest.TestCase):
         invite_key='synthetic-invitation-key-for-tests'
         self.cfg.write_text(json.dumps({'inbound_key':self.secret,'invitation_enabled':True,
             'invitation_registration_url':registration_url,'invitation_inbound_key':invite_key}))
-        helper=self.root/urls.INVITATION_HELPER
-        helper.write_bytes(b'synthetic production invitation helper')
-        self.ftp.files[urls.INVITATION_HELPER]=helper.read_bytes()
         previous=("<?php return ['enabled'=>true,'gateway_url'=>'https://old.trycloudflare.com"
             +urls.INVITATION_ROUTE+"','secret'=>'"+invite_key+"','registration_url'=>'"+registration_url+"'];").encode()
         self.ftp.files[urls.INVITATION_TARGET]=previous
-        helper.write_bytes(b'changed but not deployed')
-        with self.assertRaises(services.SafeError):self.apply()
-        self.assertEqual(self.ftp.writes,[])
-        helper.write_bytes(self.ftp.files[urls.INVITATION_HELPER])
         self.assertTrue(self.apply()['updated'])
         self.assertEqual(self.ftp.files[urls.INVITATION_TARGET],previous.replace(b'old.trycloudflare.com',b'new.trycloudflare.com'))
+        self.verify.assert_called_with(self.m,'https://new.trycloudflare.com'+urls.INVITATION_ROUTE, invite_key)
+        self.assertFalse(urls.prepare_update(self.root,self.runtime,'https://new.trycloudflare.com',urls.hosting_targets(self.m))['hosting_update_required'])
     def test_failed_verification_rolls_back_only_url_settings(self):
-        original=host.atomic_put;calls=[]
-        def fail_once(ftp,name,data):
-            calls.append(data);original(ftp,name,data)
-            if len(calls)==1:raise ValueError('synthetic verification failure')
-        with patch.object(host,'atomic_put',side_effect=fail_once):
-            with self.assertRaises(services.SafeError):self.apply()
+        self.verify.side_effect = [None,services.SafeError('verifikasi gagal')]
+        with self.assertRaises(services.SafeError):self.apply()
         self.assertEqual(self.ftp.files[urls.TARGET],self.old)
-        for name in urls.PROTECTED:self.assertEqual(self.files[name],self.ftp.files[name])
+        for name in self.protected:self.assertEqual(self.files[name],self.ftp.files[name])
+    def test_failed_signed_preflight_leaves_hosting_untouched(self):
+        self.verify.side_effect=services.SafeError('verifikasi gagal')
+        with self.assertRaises(services.SafeError):self.apply()
+        self.assertEqual(self.ftp.writes,[])
 
 
 if __name__=='__main__':unittest.main()

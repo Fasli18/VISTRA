@@ -10,7 +10,7 @@ let _regTemp = {};
 let authBusy = false;
 let _umkmOptions = null;   // cache daftar UMKM (hanya untuk register karyawan)
 
-const VIEW_KEY = 'koyo.currentView';
+const VIEW_KEY = 'vistra.currentView';
 
 // ============================================================
 // HELPERS
@@ -150,6 +150,7 @@ function rememberView(view) {
 
     if (['landing', 'login', 'register', 'dashboard'].includes(saved)) {
       sessionStorage.setItem(VIEW_KEY, saved);
+      sessionStorage.removeItem('koyo.currentView');
     }
   } catch (error) {
     // Aplikasi tetap berjalan jika storage tidak tersedia.
@@ -158,7 +159,15 @@ function rememberView(view) {
 
 function savedView() {
   try {
-    return sessionStorage.getItem(VIEW_KEY) || 'landing';
+    const current = sessionStorage.getItem(VIEW_KEY);
+    if (current) return current;
+    const legacy = sessionStorage.getItem('koyo.currentView');
+    if (legacy) {
+      sessionStorage.setItem(VIEW_KEY, legacy);
+      sessionStorage.removeItem('koyo.currentView');
+      return legacy;
+    }
+    return 'landing';
   } catch (error) {
     return 'landing';
   }

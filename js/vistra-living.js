@@ -176,7 +176,7 @@
     const loader = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       loader.disconnect();
-      pokiModule ||= import('./vistra-poki.js?v=identity-1');
+      pokiModule ||= import('./vistra-poki.js?v=vistra-final-1');
       pokiModule.then(module => {
         view.rig = module.mountPoki(stage,reduced);
         view.rig?.setState(model?.state || 'resting');

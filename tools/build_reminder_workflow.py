@@ -33,10 +33,10 @@ HTML = "={{ (() => {" + COMPONENTS + r"""
   return email({
     heading: waiting ? 'Pantau evaluasi tim' : 'Evaluasi bulanan sudah dibuka',
     subtitle: esc(recipient.umkm_name) + '<br>' + esc(recipient.period_name),
-    cards: [
-      card(paragraphs(valid || fallback)),
-      card(title(waiting ? 'Pengisian Owner tercatat' : 'Pengisian Owner masih terbuka') +
-        button(buttonLabel, url), waiting ? palette.lime : palette.lilac),
+    sections: [
+      paragraphs(valid || fallback),
+      title(waiting ? 'Pengisian Owner tercatat' : 'Pengisian Owner masih terbuka') +
+        button(buttonLabel, url),
     ],
   });
 })() }}"""

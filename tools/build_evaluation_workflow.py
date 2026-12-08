@@ -38,11 +38,11 @@ const labels = {
 const score = n => n.toFixed(2).replace('.', ',');
 const factors = Object.entries(labels).map(([key, label]) => {
   const percentage = Math.round(b.factors[key] * 100);
-  const fill = percentage > 0 ? `<td width="${percentage}%" bgcolor="${palette.indigo}" style="height:7px;font-size:1px;line-height:7px">&nbsp;</td>` : '';
-  const track = percentage < 100 ? `<td bgcolor="${palette.lilac}" style="height:7px;font-size:1px;line-height:7px">&nbsp;</td>` : '';
-  return `<tr><td style="padding:10px 0 4px;font-size:14px;line-height:1.4"><strong>${label}</strong></td>
-    <td align="right" style="padding:10px 0 4px 8px;white-space:nowrap;font-size:14px;color:#4238B6">${score(b.factors[key]*5)} / 5</td></tr>
-    <tr><td colspan="2" style="padding-bottom:5px">${table(`<tr>${fill}${track}</tr>`, 'table-layout:fixed')}</td></tr>`;
+  const fill = percentage > 0 ? `<td width="${percentage}%" bgcolor="${palette.indigo}" style="height:4px;font-size:1px;line-height:7px">&nbsp;</td>` : '';
+  const track = percentage < 100 ? `<td bgcolor="${palette.line}" style="height:4px;font-size:1px;line-height:7px">&nbsp;</td>` : '';
+  return `<tr><td style="padding:10px 0 5px;font-size:14px;line-height:1.4"><strong>${label}</strong></td>
+    <td align="right" style="padding:10px 0 5px 8px;white-space:nowrap;font-size:14px;font-weight:700;color:${palette.indigo}">${score(b.factors[key]*5)} / 5</td></tr>
+    <tr><td colspan="2" style="padding-bottom:7px">${table(`<tr>${fill}${track}</tr>`, 'table-layout:fixed')}</td></tr>`;
 }).join('');
 const employee = b.recipient_role === 'employee';
 const summary = employee
@@ -73,16 +73,16 @@ const recommendations = (analysis?.recommendations || fallback).map(v =>
 const html = email({
   heading:'Hasil evaluasi resmi',
   subtitle:esc(b.umkm_name) + '<br>' + esc(b.period_name),
-  feature:`<p style="margin:17px 0 9px;color:#FFFFFF;font-size:46px;line-height:1;font-weight:700;letter-spacing:-1px">${score(b.score_on_5)}
-    <span style="font-size:19px;font-weight:400;letter-spacing:0">/ 5</span></p>
-    <p style="margin:0"><strong style="display:inline-block;padding:5px 11px;border-radius:14px;background:${palette.lime};color:${palette.ink};font-size:13px">${esc(b.health_category)}</strong></p>`,
-  cards:[
-    card(title('Enam faktor evaluasi') + table(factors)),
-    card(title('Ringkasan hasil') + body(summary) + (analysis ? '<div style="height:8px">&nbsp;</div>' + body(esc(analysis.analysis)) : ''), palette.lilac),
-    card(title('Rekomendasi') +
+  feature:`<p style="margin:18px 0 6px;color:${palette.indigo};font-family:Georgia,'Times New Roman',serif;font-size:54px;line-height:1;letter-spacing:-1px">${score(b.score_on_5)}
+    <span style="font-family:Arial,Helvetica,sans-serif;font-size:17px;letter-spacing:0;color:${palette.muted}">/ 5</span></p>
+    <p style="margin:0"><strong style="color:${palette.ink};font-size:14px">${esc(b.health_category)}</strong></p>`,
+  sections:[
+    title('Enam faktor evaluasi') + table(factors),
+    title('Ringkasan hasil') + body(summary) + (analysis ? '<div style="height:8px">&nbsp;</div>' + body(esc(analysis.analysis)) : ''),
+    title('Rekomendasi') +
       `<ol style="margin:0 0 5px;padding-left:22px;font-size:15px;line-height:1.55">${recommendations}</ol>` +
-      (analysis ? '<p style="margin:0;font-size:13px;line-height:1.5;color:#555460">Analisis dan rekomendasi dari asisten VISTRA bersifat pendamping.</p>' : '')),
-    card(button('Buka Dashboard VISTRA', siteUrl(b.site_url) + '?evaluasi=hasil'), palette.lime),
+      (analysis ? '<p style="margin:0;font-size:13px;line-height:1.5;color:#555460">Analisis dan rekomendasi dari asisten VISTRA bersifat pendamping.</p>' : ''),
+    button('Buka Dashboard VISTRA', siteUrl(b.site_url) + '?evaluasi=hasil'),
   ],
 });
 return [{json:{email:b.email,subject:'Hasil Evaluasi Kesehatan UMKM VISTRA - '+b.period_name,html}}];

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Independent boundary: changing the public allowlist alone cannot add payloads.
 EXPECTED = frozenset('''
 .htaccess index.html
-css/auth.css css/main.css css/vistra-living.css css/vistra-midnight.css css/vistra-studio.css css/vistra-workspace.css
+css/auth.css css/main.css css/vistra-living.css css/vistra-studio.css css/vistra-workspace.css
 js/api-umkm.js js/api.js js/auth.js js/feedback-popup.js js/form.js
 js/invitations.js js/main.js js/vistra-theme.js js/vistra-workspace.js
 js/vistra-living.js js/vistra-poki-assistant.js js/vistra-poki.js js/vistra-portraits.js
