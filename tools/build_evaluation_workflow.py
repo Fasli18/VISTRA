@@ -31,9 +31,6 @@ return [{json:b}];
 PROMPT='''={{ JSON.stringify({prompt:'Anda analis VISTRA. Analisis hasil RESMI berikut tanpa menghitung ulang skor, bobot, atau kategori. Jangan mengarang fakta usaha atau menjanjikan keberhasilan. Jawab HANYA JSON valid dengan analysis (teks Indonesia 1 paragraf, maksimal 1500 karakter) dan recommendations (array TEPAT 3 saran strategis praktis, masing-masing maksimal 500 karakter). Tidak ada HTML atau markdown. Arahkan saran sesuai peran penerima. '+($json.recipient_role==='employee'?'Untuk Karyawan, sarankan tindakan yang dapat dilakukan bersama tim tanpa kewenangan Owner. ':'Untuk Owner, sarankan prioritas yang dapat dikoordinasikan dengan tim. ')+'Data resmi: '+JSON.stringify({score_on_5:$json.score_on_5,health_category:$json.health_category,factors:$json.factors})}) }}'''
 RENDER=COMPONENTS + r'''
 const b=$('Validate Official Result').first().json;
-if(typeof $json.reply!=='string'||$json.reply.length>5000) throw Error('Invalid AI reply');
-const ai=JSON.parse($json.reply);
-if(!ai||Object.keys(ai).sort().join(',')!=='analysis,recommendations'||typeof ai.analysis!=='string'||!ai.analysis.trim()||ai.analysis.length>1500||!Array.isArray(ai.recommendations)||ai.recommendations.length!==3||ai.recommendations.some(v=>typeof v!=='string'||!v.trim()||v.length>500)) throw Error('Invalid AI analysis');
 const labels = {
   INS:'Sumber Daya Kelembagaan', OV:'Nilai Organisasi', LDI:'Keterlibatan Kepemimpinan',
   WEQ:'Kualitas Lingkungan Kerja', OPS:'Stabilitas Operasional', ECT:'Konektivitas Ekonomi',
@@ -51,7 +48,27 @@ const employee = b.recipient_role === 'employee';
 const summary = employee
   ? 'Laporan ini merangkum hasil gabungan UMKM untuk dibahas bersama tim.'
   : 'Hasil gabungan UMKM ini dapat Anda gunakan untuk menentukan prioritas bersama tim.';
-const recommendations = ai.recommendations.map(v =>
+let analysis;
+if (typeof $json.reply === 'string' && $json.reply.length <= 5000) {
+  try {
+    const candidate = JSON.parse($json.reply);
+    if (candidate && Object.keys(candidate).sort().join(',') === 'analysis,recommendations' &&
+        typeof candidate.analysis === 'string' && candidate.analysis.trim() && candidate.analysis.length <= 1500 &&
+        Array.isArray(candidate.recommendations) && candidate.recommendations.length === 3 &&
+        candidate.recommendations.every(v => typeof v === 'string' && v.trim() && v.length <= 500)) {
+      analysis = candidate;
+    }
+  } catch {}
+}
+const lowest = Object.keys(labels).reduce((a, k) => b.factors[k] < b.factors[a] ? k : a);
+const fallback = [
+  employee ? 'Diskusikan hasil faktor ' + labels[lowest] + ' dengan tim dan sampaikan usulan perbaikan.'
+    : 'Tinjau faktor ' + labels[lowest] + ' bersama tim dan sepakati satu prioritas perbaikan.',
+  employee ? 'Catat satu tindakan yang dapat Anda jalankan dalam pekerjaan sehari-hari.'
+    : 'Tentukan penanggung jawab dan waktu untuk meninjau tindak lanjut.',
+  'Bandingkan hasilnya pada evaluasi periode berikutnya.',
+];
+const recommendations = (analysis?.recommendations || fallback).map(v =>
   `<li style="padding:0 0 9px">${esc(v)}</li>`).join('');
 const html = email({
   heading:'Hasil evaluasi resmi',
@@ -61,10 +78,10 @@ const html = email({
     <p style="margin:0"><strong style="display:inline-block;padding:5px 11px;border-radius:14px;background:${palette.lime};color:${palette.ink};font-size:13px">${esc(b.health_category)}</strong></p>`,
   cards:[
     card(title('Enam faktor evaluasi') + table(factors)),
-    card(title('Ringkasan hasil') + body(summary) + '<div style="height:8px">&nbsp;</div>' + body(esc(ai.analysis)), palette.lilac),
+    card(title('Ringkasan hasil') + body(summary) + (analysis ? '<div style="height:8px">&nbsp;</div>' + body(esc(analysis.analysis)) : ''), palette.lilac),
     card(title('Rekomendasi') +
       `<ol style="margin:0 0 5px;padding-left:22px;font-size:15px;line-height:1.55">${recommendations}</ol>` +
-      '<p style="margin:0;font-size:13px;line-height:1.5;color:#555460">Analisis dan rekomendasi dari asisten VISTRA bersifat pendamping.</p>'),
+      (analysis ? '<p style="margin:0;font-size:13px;line-height:1.5;color:#555460">Analisis dan rekomendasi dari asisten VISTRA bersifat pendamping.</p>' : '')),
     card(button('Buka Dashboard VISTRA', siteUrl(b.site_url) + '?evaluasi=hasil'), palette.lime),
   ],
 });
@@ -75,7 +92,7 @@ def workflow():
     nodes=[
       {'name':'Webhook Evaluation','webhookId':'vistra-evaluation','type':'n8n-nodes-base.webhook','typeVersion':2.1,'parameters':{'httpMethod':'POST','path':'vistra-evaluation','authentication':'headerAuth','responseMode':'onReceived','options':{'responseCode':{'values':{'responseCode':202}}}}},
       {'name':'Validate Official Result','type':'n8n-nodes-base.code','typeVersion':2,'parameters':{'jsCode':VALIDATE}},
-      {'name':'Hermes Analysis','type':'n8n-nodes-base.httpRequest','typeVersion':4.2,'parameters':{'method':'POST','url':'http://host.docker.internal:8787/ask','sendBody':True,'specifyBody':'json','jsonBody':PROMPT,'options':{'timeout':90000,'response':{'response':{'responseFormat':'json'}}}}},
+      {'name':'Hermes Analysis','type':'n8n-nodes-base.httpRequest','typeVersion':4.2,'onError':'continueRegularOutput','parameters':{'method':'POST','url':'http://host.docker.internal:8787/ask','sendBody':True,'specifyBody':'json','jsonBody':PROMPT,'options':{'timeout':90000,'response':{'response':{'responseFormat':'json'}}}}},
       {'name':'Render VISTRA Email','type':'n8n-nodes-base.code','typeVersion':2,'parameters':{'jsCode':RENDER}},
       {'name':'Gmail Evaluation','type':'n8n-nodes-base.gmail','typeVersion':2.2,'parameters':{'authentication':'oAuth2','resource':'message','operation':'send','sendTo':'={{ $json.email }}','subject':'={{ $json.subject }}','emailType':'html','message':'={{ $json.html }}','options':{'appendAttribution':False}}}
     ]
