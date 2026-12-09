@@ -85,6 +85,17 @@ class AutomationTests(unittest.TestCase):
         # Restart Store against same DB: dedup persists.
         self.assertEqual(Store(self.store.path,self.key).enqueue(event())[1],'duplicate')
 
+    def test_same_registration_ids_are_independent_across_sites(self):
+        local = dict(event(email='new@example.invalid'), site_url='http://localhost/VISTRA/')
+        online = dict(local, site_url='https://vistra-bi.freehosting.dev/')
+        self.config.update(allow_all_recipients=True, invitation_registration_url=local['site_url']+'#daftar-karyawan')
+        self.assertEqual(self.send(online), (422, {'status': 'invalid_event_origin'}))
+        self.assertEqual(self.send(local), (202, {'status': 'queued'}))
+        self.assertEqual(self.send(local), (202, {'status': 'duplicate'}))
+        online_store = Store(self.root/'online.sqlite3', self.key)
+        self.assertEqual(online_store.enqueue(online), (202, 'queued'))
+        self.assertEqual(online_store.enqueue(online), (202, 'duplicate'))
+
     def test_global_rate_limit_and_pii_purge(self):
         store = Store(self.root/'limited.sqlite3',self.key,1)
         self.assertEqual(store.enqueue(event())[0],202)

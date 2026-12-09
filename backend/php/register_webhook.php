@@ -59,7 +59,10 @@ function vistraNotifyOwnerRegistered(int $uid, int $mid, string $email, string $
             CURLOPT_WRITEFUNCTION=>static fn($handle, string $data): int => strlen($data)]);
         $ok = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        if ($ok === false || $status !== 202) throw new RuntimeException('Webhook not accepted');
+        if ($ok === false || $status !== 202) {
+            error_log('[VISTRA] register_webhook=failed user_id=' . $uid . ' http=' . $status . ' curl=' . curl_errno($ch));
+            return ['status'=>'failed'];
+        }
         return ['status'=>'accepted'];
     } catch (Throwable $e) {
         // Account is already committed. An unavailable automation must never undo registration.

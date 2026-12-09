@@ -197,12 +197,14 @@ def handler_class(config, store):
                 data = validate(data)
                 if data['event']=='evaluation.published' and config.get('evaluation_enabled') is not True:
                     return self.reply(503, 'evaluation_disabled')
-                if 'recipient_id' in data:
-                    # The signed application event is scoped to members authorized by the originating VISTRA.
-                    registration = config.get('invitation_registration_url', '')
-                    if data['site_url'] + '#daftar-karyawan' != registration:
-                        return self.reply(422, 'invalid_event_origin')
-                elif not config.get('allow_all_recipients', False) and data['email'] not in config.get('allowed_recipients', []):
+                registration = config.get('invitation_registration_url', '')
+                if 'site_url' in data and ('recipient_id' in data or registration) \
+                        and data['site_url'] + '#daftar-karyawan' != registration:
+                    return self.reply(422, 'invalid_event_origin')
+                if 'recipient_id' not in data and not config.get('allow_all_recipients', False) \
+                        and data['email'] not in config.get('allowed_recipients', []):
+                    if data['event'] == 'owner.registered':
+                        print('register_gateway ingress event=%s http=403 status=recipient_not_allowed' % data['event_id'], flush=True)
                     return self.reply(403, 'recipient_not_allowed')
                 status, message = store.enqueue(data)
                 if data['event'] == 'owner.registered':
